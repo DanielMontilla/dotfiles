@@ -128,6 +128,10 @@ interactive zsh, so all of them land in fish. Non-interactive shells
 (`zsh -c ...`, scripts) are deliberately left alone. `scripts/link pikpik`
 installs it like any other config; no extra step.
 
+Fish sources `~/.secrets` when that file exists. Keep it machine-local and
+untracked; the profile works normally when it is absent. Since this is sourced
+by fish, use fish syntax there, such as `set -gx SLACK_MCP_TOKEN '…'`.
+
 The shared fish config also exports `SHELL` on Darwin so tools that spawn
 `"$SHELL"` (the `nd` alias, for example) get fish rather than the zsh the
 account record still says.

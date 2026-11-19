@@ -1,3 +1,9 @@
+# Load optional machine-local environment settings. Keep ~/.secrets out of the
+# dotfiles repo; this file uses fish syntax (for example: set -gx TOKEN value).
+if test -f $HOME/.secrets
+    source $HOME/.secrets
+end
+
 # Use nixpkgs/prebuilt Zed (not flatpak). Guarded because macOS profiles may
 # provide Zed as an .app whose CLI is `zed`, not `zeditor`.
 if type -q zeditor
