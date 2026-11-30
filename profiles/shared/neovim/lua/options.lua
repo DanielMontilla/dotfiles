@@ -121,25 +121,37 @@ vim.opt.undofile = true
 -- Mouse in all modes
 vim.opt.mouse = "a"
 
--- Use system clipboard. Locally, let Neovim auto-detect the native provider
--- (wl-copy on Wayland, pbcopy on macOS, win32yank on Windows). Only force
--- OSC 52 over SSH, where there is no local clipboard to talk to. Forcing it
--- locally breaks paste: terminals like Ghostty default to clipboard-read =
--- "ask", so Neovim sits at "Waiting for OSC 52 response from the terminal".
-vim.opt.clipboard = "unnamedplus"
-if vim.env.SSH_CONNECTION or vim.env.SSH_TTY then
+-- Herdr panes can lack SSH variables, including in remote sessions.
+-- Use OSC 52 for their clipboard writes and keep a local copy for puts,
+-- since Herdr does not answer OSC 52 clipboard reads.
+local in_herdr = vim.env.HERDR_ENV == "1"
+if in_herdr or vim.env.SSH_CONNECTION or vim.env.SSH_TTY then
+  local osc52 = require("vim.ui.clipboard.osc52")
+  local function clipboard_register(register)
+    local copy = osc52.copy(register)
+    if not in_herdr then
+      return copy, osc52.paste(register)
+    end
+
+    local contents = { {}, "v" }
+    return function(lines, regtype)
+      contents = { lines, regtype }
+      copy(lines)
+    end, function()
+      return contents
+    end
+  end
+
+  local copy_plus, paste_plus = clipboard_register("+")
+  local copy_star, paste_star = clipboard_register("*")
   vim.g.clipboard = {
     name = "OSC 52",
-    copy = {
-      ["+"] = require("vim.ui.clipboard.osc52").copy("+"),
-      ["*"] = require("vim.ui.clipboard.osc52").copy("*"),
-    },
-    paste = {
-      ["+"] = require("vim.ui.clipboard.osc52").paste("+"),
-      ["*"] = require("vim.ui.clipboard.osc52").paste("*"),
-    },
+    copy = { ["+"] = copy_plus, ["*"] = copy_star },
+    paste = { ["+"] = paste_plus, ["*"] = paste_star },
   }
 end
+-- Let Neovim auto-detect the provider in local terminals outside Herdr.
+vim.opt.clipboard = "unnamedplus"
 
 -- Popup completion menu behavior
 vim.opt.completeopt = { "menu", "menuone", "noselect" }

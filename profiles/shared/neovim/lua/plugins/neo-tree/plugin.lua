@@ -62,9 +62,8 @@ return {
         mappings = {
           -- <space> kept as a no-op so it doesn't conflict with leader
           ["<space>"] = "none",
-          -- enter opens in a NEW tab by default
-          ["<cr>"] = "open_tabnew",
-          -- o opens in the current buffer (in-place)
+          -- Enter and o open in the current tab. Use t for a new tab.
+          ["<cr>"] = "open",
           ["o"] = "open",
         },
       },
