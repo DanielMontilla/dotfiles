@@ -7,6 +7,7 @@
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
+      herdr-app = import ./herdr-app.nix { inherit pkgs; };
     in
     {
       packages.${system}.default = pkgs.buildEnv {
@@ -26,6 +27,7 @@
           tailscale
           sshfs
           fuse3
+          herdr-app
         ];
       };
 
@@ -45,6 +47,7 @@
           tailscale
           sshfs
           fuse3
+          herdr-app
         ];
       };
     };
