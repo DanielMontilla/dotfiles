@@ -7,8 +7,8 @@ entrypoint (no bash needed).
 Usage (PowerShell):
     .\scripts\install.ps1 <profile>
 
-Windows profiles (no nix) have nothing to install - this checks that Python
-3.7+ is available and that dotbot is installed (pip-installing it if missing).
+Windows profiles check Python 3.7+ and install dotbot if needed, then run
+the profile's vendor-apps.ps1 when present.
 Nix profiles are rejected with a pointer to the bash scripts, since they need
 Nix on a Linux/WSL machine.
 #>
@@ -133,6 +133,11 @@ if ($hasDotbot) {
         Write-Error "pip install dotbot failed (exit $LASTEXITCODE)."
         exit 1
     }
+}
+
+$vendorApps = Join-Path $ProfileDir "vendor-apps.ps1"
+if (Test-Path $vendorApps -PathType Leaf) {
+    & $vendorApps
 }
 
 Write-Host "Done. Link config files with: .\scripts\link.ps1 $Profile"

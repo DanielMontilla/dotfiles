@@ -69,10 +69,10 @@ On **Windows** (PowerShell, no bash needed):
 
 ## Windows profiles (koppai)
 
-No nix at all. `scripts/install.ps1 koppai` only verifies Python 3.7+ and
-installs dotbot via pip; `scripts/link.ps1 koppai` then symlinks configs into
-the Windows user profile (`~/AppData/Roaming/...`). Symlinks on Windows require
-Developer Mode or an elevated shell. Details in
+`scripts/install.ps1 koppai` checks Python 3.7+, installs Dotbot if needed,
+and runs the official Herdr Windows installer. `scripts/link.ps1 koppai`
+links the Zed and SSH configs into the Windows user profile.
+Symlinks on Windows require Developer Mode or an elevated shell. Details in
 [`profiles/koppai/README.md`](profiles/koppai/README.md).
 
 ## Conventions

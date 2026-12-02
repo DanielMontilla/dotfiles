@@ -1,7 +1,7 @@
 # koppai — Windows (no nix)
 
-Profile for a **native Windows machine**. No Nix, no WSL, no dotbot-via-nix —
-just dotbot linking config files into the Windows user profile.
+Profile for a **native Windows machine**. PowerShell installs Herdr, and
+Dotbot links Zed and SSH configs into the Windows user profile.
 
 ## Layout
 
@@ -9,12 +9,14 @@ just dotbot linking config files into the Windows user profile.
 profiles/koppai/
 ├── .windows        # mode marker: "windows, no nix" (read by scripts/install)
 ├── dotbot.yaml     # dotbot config (same format as every other profile)
-├── ssh/config      # SSH config for the mesh (olimar over Tailscale)
+├── ssh/config      # SSH aliases for olimar and pikpik over Tailscale
+├── vendor-apps.ps1  # runs the official Herdr Windows installer
 └── README.md
 ```
 
 ## Prerequisites (one-time)
 
+- **x64 Windows 10 version 1803 or newer** for the Herdr installer.
 - **Python 3.7+** — required by dotbot. Install from
   <https://www.python.org/downloads/> and tick *"Add python.exe to PATH"*.
 - **dotbot** — installed automatically by `scripts/install.ps1 koppai` via
@@ -39,11 +41,11 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 From a PowerShell terminal at the repo root, **on the Windows machine**:
 
 ```powershell
-.\scripts\install.ps1 koppai   # checks Python 3.7+, installs dotbot if missing
+.\scripts\install.ps1 koppai   # checks Python and installs Dotbot and Herdr
 .\scripts\link.ps1 koppai      # runs dotbot against profiles/koppai/dotbot.yaml
 ```
 
-Nothing else — there are no packages to install on Windows.
+Open **Herdr** from the Start menu. Run the installer again to update it.
 
 ## What gets linked
 
@@ -54,6 +56,15 @@ Nothing else — there are no packages to install on Windows.
 
 Because it's a symlink, edits you make in Zed write straight back into the
 repo (commit them like any other change).
+
+## Connect Herdr to another machine
+
+Join the Tailscale network and check `ssh olimar` or `ssh pikpik` from
+PowerShell. Olimar's SSH configuration already lists Koppai's public key.
+Pikpik needs that public key in its macOS SSH authorization before it can
+accept the connection.
+
+After SSH works, open **Settings → Machines** in Herdr and add the SSH alias.
 
 ## Remote development: SSH from koppai to olimar
 
