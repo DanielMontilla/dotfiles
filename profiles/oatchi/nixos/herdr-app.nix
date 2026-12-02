@@ -16,7 +16,7 @@ pkgs.stdenv.mkDerivation {
     hash = "sha256-ihHt153UCzSfcobPUZELYuIRNtr48DAFqf0sTcWDD4M=";
   };
 
-  nativeBuildInputs = [ pkgs.autoPatchelfHook pkgs.copyDesktopItems ];
+  nativeBuildInputs = [ pkgs.autoPatchelfHook pkgs.copyDesktopItems pkgs.makeWrapper ];
   buildInputs = [
     (pkgs.libxcb or pkgs.xorg.libxcb)
     pkgs.libxkbcommon
@@ -55,6 +55,11 @@ pkgs.stdenv.mkDerivation {
     install -Dm644 core/LICENSE "$out/share/licenses/herdr-core/LICENSE"
     install -Dm644 core/THIRD-PARTY-NOTICES "$out/share/licenses/herdr-core/THIRD-PARTY-NOTICES"
     runHook postInstall
+  '';
+
+  postFixup = ''
+    wrapProgram "$out/bin/herdr-app" \
+      --suffix VK_ADD_DRIVER_FILES : "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.x86_64.json"
   '';
 
   meta = {
