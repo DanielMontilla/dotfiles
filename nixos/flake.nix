@@ -22,6 +22,10 @@
 	};
 
 	outputs = { self, nixpkgs, nix-flatpak, opencode-flake, ghostty, wlctl, ... }@inputs: {
+		packages.x86_64-linux.herdr-core = import ./hosts/olimar/herdr-core.nix {
+			pkgs = nixpkgs.legacyPackages.x86_64-linux;
+		};
+
 		nixosConfigurations.olimar = nixpkgs.lib.nixosSystem {
 			system = "x86_64-linux";
 			specialArgs = { inherit inputs; };

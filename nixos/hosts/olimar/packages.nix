@@ -113,6 +113,7 @@
   environment.systemPackages = with pkgs; [
     git
     gh
+    (import ./herdr-core.nix { inherit pkgs; })
     bibata-cursors
     neovim
     dotbot
