@@ -1,7 +1,8 @@
 # koppai — Windows (no nix)
 
 Profile for a **native Windows machine**. PowerShell installs Herdr, and
-Dotbot links Zed and SSH configs into the Windows user profile.
+Dotbot links Zed, the Herdr app keymap, and SSH configs into the Windows user
+profile.
 
 ## Layout
 
@@ -52,10 +53,42 @@ Open **Herdr** from the Start menu. Run the installer again to update it.
 | Repo source | Windows destination |
 |---|---|
 | `profiles/shared/zed/*` | `~/AppData/Roaming/Zed/` (i.e. `%APPDATA%\Zed`) |
+| `profiles/shared/herdr-app/keys.json` | `~/.config/herdr-app/keys.json` |
+| `profiles/shared/herdr-app/mods/tui-prefix/` | `~/.config/herdr-app/mods/tui-prefix/` |
 | `profiles/koppai/ssh/config` | `~/.ssh/config` |
 
 Because it's a symlink, edits you make in Zed write straight back into the
-repo (commit them like any other change).
+repo (commit them like any other change). The same is true for the Herdr app
+files below.
+
+## Herdr app keys
+
+The desktop app keeps its own home (`~/.config/herdr-app`) and does **not**
+read the TUI's `config.toml`. `keys.json` is its full default keymap plus
+`Ctrl+Space`, which opens the `tui-prefix` mod: the next key runs the TUI's
+prefix action.
+
+| Key | Action |
+|---|---|
+| `c` / `x` | New tab / close pane |
+| `v` / `-` | Split right / down |
+| `h j k l` | Focus pane left / down / up / right |
+| `Shift+h j k l` | Swap pane left / down / up / right |
+| `n` / `p` / `1`–`9` | Next / previous / numbered tab |
+| `z` / `b` | Zoom pane / toggle sidebar |
+| `Shift+n` / `Shift+w` / `Shift+d` | New / rename / close space |
+| `w` / `g` | Go to workspace / session navigator |
+| `Shift+t` / `Shift+x` / `Shift+p` | Rename tab / close tab / rename pane |
+| `?` / `s` / `q` | All shortcuts / settings / minimize |
+
+`Esc` or `Ctrl+Space` again cancels. Only `keys.json` and the mod are linked;
+the app generates the rest of that folder (`AGENTS.md`, `frame/`, `view.json`,
+...) and rewrites it on start.
+
+**Windows caveat:** `Ctrl+Space` is also the default input-language/IME
+switch. If the popup does not appear, turn that hotkey off (Settings → Time &
+language → Typing → Advanced keyboard settings → Input language hot keys) or
+change `ctrl-space` in `keys.json` to another prefix such as `ctrl-b`.
 
 ## Connect Herdr to another machine
 

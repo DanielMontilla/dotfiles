@@ -11,6 +11,17 @@
     "~/AppData/Roaming/Zed/":
       path: profiles/shared/zed/*
 
+    # Herdr's app home is ~/.config/herdr-app on Windows too. Link only the
+    # files we own: the app rewrites AGENTS.md, frame/, view.json and friends
+    # in the same folder, so the directory as a whole is not ours to link.
+    "~/.config/herdr-app/keys.json":
+      path: profiles/shared/herdr-app/keys.json
+      force: true
+
+    "~/.config/herdr-app/mods/tui-prefix":
+      path: profiles/shared/herdr-app/mods/tui-prefix
+      force: true
+
     # OpenSSH on Windows reads ~/.ssh/config from the user profile dir
     "~/.ssh/config":
       path: profiles/koppai/ssh/config
