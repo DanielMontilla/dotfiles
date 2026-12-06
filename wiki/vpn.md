@@ -33,7 +33,7 @@ Time: ~5 minutes.
 ## Notes
 
 - Provider tunnels are NOT declared in nix — NetworkManager keeps them in `/etc/NetworkManager/system-connections/` and they survive rebuilds. Tweak freely in wlctl.
-- Exception: infra tunnels with fixed ports or custom routing (like `wg-co-bog`) live in `nixos/hosts/olimar/networking.nix`.
+- Exception: infra tunnels with fixed ports or custom routing (like `wg-co-bog`) live in `nix/hosts/olimar/networking.nix`.
 - Two tunnels sharing the same tunnel IP (e.g. both `10.14.x.x`) must never be enabled at the same time.
   Concretely: `us-mia` is installed on both olimar and louie with tunnel IP
   `10.14.0.2`. Enabling it on both breaks Tailscale between them (SSH times

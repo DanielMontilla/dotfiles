@@ -3,7 +3,7 @@
   // OpenCode reads a single global config, so this profile file mirrors the
   // shared AMD provider (profiles/shared/opencode/opencode.jsonc) and adds
   // olimar's machine-local chrome-devtools MCP server. The server drives the
-  // NixOS Chromium installed by nixos/hosts/olimar/packages.nix.
+  // NixOS Chromium installed by nix/hosts/olimar/packages.nix.
   "providers": {
     "amd": {
       "settings": {

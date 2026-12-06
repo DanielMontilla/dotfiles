@@ -17,9 +17,9 @@ windows profiles). `scripts/link <name>` always links config via dotbot.
 
 | Profile | Machine | Mode | Config |
 |---|---|---|---|
-| `hocotate` | NixOS | nixos | `nixos/hosts/hocotate/` |
-| `louie` | NixOS | nixos | `nixos/hosts/louie/` |
-| `olimar` | NixOS | nixos | `nixos/hosts/olimar/` + `profiles/olimar/` |
+| `hocotate` | NixOS | nixos | `nix/hosts/hocotate/` |
+| `louie` | NixOS | nixos | `nix/hosts/louie/` |
+| `olimar` | NixOS | nixos | `nix/hosts/olimar/` + `profiles/olimar/` |
 | `oatchi` | WSL | nix-profile | `profiles/oatchi/` |
 | `pikpik` | macOS (work) | nix-darwin | [`profiles/pikpik/README.md`](profiles/pikpik/README.md) |
 | `koppai` | Windows | windows | [`profiles/koppai/README.md`](profiles/koppai/README.md) |

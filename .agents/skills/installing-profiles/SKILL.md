@@ -25,7 +25,7 @@ machine (e.g. "install louie", "how do I set up this machine"). It documents the
 # Install Workflow (for the user)
 
 1. Ensure the profile exists:
-   - `nixos` mode → `profiles/<name>/.nixos` marker + `nixos/hosts/<name>/`.
+   - `nixos` mode → `profiles/<name>/.nixos` marker + `nix/hosts/<name>/`.
    - `nix-profile` mode → `profiles/<name>/.nix-profile` marker + flake.
    - `windows` mode (no nix) → `profiles/<name>/.windows` marker + `dotbot.yaml`.
 2. From the repo root, run:
@@ -52,13 +52,13 @@ machine (e.g. "install louie", "how do I set up this machine"). It documents the
 # Gotchas (MUST READ)
 
 - **The flake is a git input.** Nix flakes only see git-tracked files. A freshly
-  generated `nixos/hosts/<name>/hardware-configuration.nix` is untracked until
+  generated `nix/hosts/<name>/hardware-configuration.nix` is untracked until
   `git add`ed, so `nixos-rebuild` aborts with
   `error: Path '.../hardware-configuration.nix' ... is not tracked by Git`.
   Before install on a new machine, run:
 
   ```bash
-  git add nixos/hosts/<name>/
+  git add nix/hosts/<name>/
   ```
 
   A commit is **not** required — staging is enough for the flake to see it.

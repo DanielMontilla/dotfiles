@@ -33,7 +33,7 @@ louie originally used GRUB (`boot.loader.grub` with `useOSProber = true`,
 systemd-boot does **not** run os-prober — it just copies entries — so the hang
 disappears and every new generation shows up in the menu.
 
-### `nixos/hosts/louie/bootloader.nix` (current)
+### `nix/hosts/louie/bootloader.nix` (current)
 
 ```nix
 { config, pkgs, ... }:
@@ -162,20 +162,20 @@ If these differ, activation never completed (see the stuck-switch steps above).
 
 ## 5. Other louie setup gotchas (so you don't repeat them)
 
-- **`hardware-configuration.nix` must exist.** `nixos/hosts/louie/configuration.nix`
+- **`hardware-configuration.nix` must exist.** `nix/hosts/louie/configuration.nix`
   imports `./hardware-configuration.nix`, but it is **not** in git by default
   (it's machine-specific). Generate it on the target machine:
   ```bash
-  sudo nixos-generate-config --show-hardware-config > nixos/hosts/louie/hardware-configuration.nix
+  sudo nixos-generate-config --show-hardware-config > nix/hosts/louie/hardware-configuration.nix
   ```
   A missing/untracked one makes the flake build fail with
   *"Path '.../hardware-configuration.nix' ... is not tracked by Git."*
 
 - **Flake `inputs` must be in scope in modules.** Two things are required:
-  1. `nixos/flake.nix` passes them: `specialArgs = { inherit inputs; };` inside
+  1. `nix/flake.nix` passes them: `specialArgs = { inherit inputs; };` inside
      the `louie` `nixosConfiguration`.
   2. The module that uses `inputs` must **declare it in its function signature**,
-     e.g. `nixos/hosts/louie/packages.nix` starts with
+     e.g. `nix/hosts/louie/packages.nix` starts with
      `{ config, pkgs, inputs, ... }:` — NOT just `{ config, pkgs, ... }:`.
      Without the `inputs` param, you get `undefined variable 'inputs'`.
      (framework's `packages.nix` declares it; that's why it worked there.)
@@ -187,7 +187,7 @@ If these differ, activation never completed (see the stuck-switch steps above).
   session predates the switch. Start a new shell (`exec bash`) or re-login.
 
 - **Locale warnings (`es_VE.UTF-8`):** generated via
-  `i18n.extraLocaleSettings` in `nixos/hosts/louie/user.nix` (mirrors framework).
+  `i18n.extraLocaleSettings` in `nix/hosts/louie/user.nix` (mirrors framework).
 
 ---
 

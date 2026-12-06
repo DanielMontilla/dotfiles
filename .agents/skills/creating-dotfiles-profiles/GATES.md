@@ -6,7 +6,7 @@ Validate a created/modified profile before declaring done. Run phases sequential
 
 - [ ] `profiles/<name>/` exists and contains exactly one mode marker (`.nixos` XOR `.nix-profile` XOR `.windows`).
 - [ ] nix-profile mode: `profiles/<name>/nixos/flake.nix` exists and `dotbot` is listed in BOTH `packages.${system}.default` paths and `devShells.${system}.default`.
-- [ ] nixos mode: `nixos/hosts/<name>/` exists with the required NixOS modules and `dotbot` is in `environment.systemPackages`.
+- [ ] nixos mode: `nix/hosts/<name>/` exists with the required NixOS modules and `dotbot` is in `environment.systemPackages`.
 - [ ] windows mode: `profiles/<name>/dotbot.yaml` exists (dotbot runs on Windows too) and `scripts/install` will find a Python 3.7+ interpreter.
 
 ## Phase 2 — Config Validity

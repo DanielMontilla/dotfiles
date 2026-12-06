@@ -125,7 +125,7 @@ passwords. The shared `zed/settings.json` already declares the connection
    Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub   # ← paste this somewhere safe
    ```
 4. **Add that public key to olimar**: it goes into
-   `nixos/hosts/olimar/ssh.nix` under `authorizedKeys` (as `daniel@koppai`,
+   `nix/hosts/olimar/ssh.nix` under `authorizedKeys` (as `daniel@koppai`,
    like the `daniel@louie` / `daniel@oatchi` entries), then rebuild on olimar:
    ```bash
    sudo nixos-rebuild switch --flake ".#olimar"

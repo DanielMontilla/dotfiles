@@ -55,11 +55,11 @@ if [ -f "${PROFILE_DIR}/.nix-profile" ]; then
     exec "${REPO_ROOT}/scripts/install" "$name" "${@:2}"
 fi
 
-NIXOS_DIR="${REPO_ROOT}/nixos"
+NIXOS_DIR="${REPO_ROOT}/nix"
 
-# Check if nixos directory exists
+# Check if nix directory exists
 if [ ! -d "$NIXOS_DIR" ]; then
-    echo "Error: NixOS directory '$NIXOS_DIR' does not exist."
+    echo "Error: Nix directory '$NIXOS_DIR' does not exist."
     exit 1
 fi
 

@@ -25,7 +25,7 @@ Use when the user wants to:
 The repo has two layouts living side by side:
 
 - **profiles/**: one directory per profile (`framework`, `hocotate`, `olimar`, `shared`).
-- **nixos/hosts/<profile>/**: NixOS system config used only by `nixos` mode.
+- **nix/hosts/<profile>/**: NixOS system config used only by `nixos` mode.
 - **scripts/install** and **scripts/link**: the two entrypoints.
 
 Every profile is one of three **modes**, chosen by a marker file in `profiles/<name>/`:
@@ -53,9 +53,9 @@ Create the profile directory: `profiles/<name>/`.
 
 ### nixos mode
 1. Add marker: `touch profiles/<name>/.nixos`.
-2. Create `nixos/hosts/<name>/` and add the standard NixOS modules. Mirror an existing host:
-   - `bootloader.nix`, `configuration.nix`, `hardware-configuration.nix`, `networking.nix`, `packages.nix`, `user.nix` (see `nixos/hosts/framework/`).
-3. Declare packages inside `environment.systemPackages` in `packages.nix` (use `with pkgs; [ ... ]`). Include `dotbot` here so `scripts/link` works after `nixos-rebuild`. See `nixos/hosts/framework/packages.nix:84`.
+2. Create `nix/hosts/<name>/` and add the standard NixOS modules. Mirror an existing host:
+   - `bootloader.nix`, `configuration.nix`, `hardware-configuration.nix`, `networking.nix`, `packages.nix`, `user.nix` (see `nix/hosts/framework/`).
+3. Declare packages inside `environment.systemPackages` in `packages.nix` (use `with pkgs; [ ... ]`). Include `dotbot` here so `scripts/link` works after `nixos-rebuild`. See `nix/hosts/framework/packages.nix:84`.
 
 ### nix-profile mode
 1. Add marker: `touch profiles/<name>/.nix-profile`.
@@ -152,6 +152,6 @@ On Windows, run the PowerShell counterparts instead of bash (Windows has no bash
 - **nix-profile flake template**: [templates/flake.nix](templates/flake.nix) (MUST READ)
 - **dotbot yaml template**: [templates/dotbot.yaml](templates/dotbot.yaml) (MUST READ)
 - **Existing nix-profile example**: `profiles/olimar/` (`.nix-profile`, `nixos/flake.nix`, `dotbot.yaml`)
-- **Existing nixos example**: `nixos/hosts/framework/` + `.nixos` marker
+- **Existing nixos example**: `nix/hosts/framework/` + `.nixos` marker
 - **Existing windows example**: `profiles/koppai/` (`.windows`, `dotbot.yaml`, `zed/`, `README.md`)
 - **Shared configs**: `profiles/shared/` (reusable app configs to symlink; audit for NixOS-isms before use on Windows)

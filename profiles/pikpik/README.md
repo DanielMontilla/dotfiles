@@ -259,7 +259,7 @@ Keychain. Keep the private key on pikpik.
 
 ## 9. pikpik → olimar / louie
 
-pikpik's key is already in both NixOS hosts (`nixos/hosts/{olimar,louie}/ssh.nix`,
+pikpik's key is already in both NixOS hosts (`nix/hosts/{olimar,louie}/ssh.nix`,
 fingerprint `SHA256:eiQ5u0YqSr6GgwYK5Gm7/F9TmR4chsZOFyHUGGcEdbQ`), so only a
 rebuild is needed — after `git pull` on each host:
 
@@ -440,7 +440,7 @@ sudo darwin-rebuild --rollback
   `./scripts/update pikpik` moves both.
 - **Mosh:** `mosh olimar` works (olimar enables `programs.mosh`). louie does not
   yet — use plain `ssh louie`, or add `programs.mosh.enable = true;` to
-  `nixos/hosts/louie/packages.nix`.
+  `nix/hosts/louie/packages.nix`.
 - **No git config linked:** the shared `~/.gitconfig` uses a personal identity.
   Create `profiles/pikpik/gitconfig` with your work name/email and link it.
 - **fish universal variables are not linked:** `fish_variables` is per-machine
