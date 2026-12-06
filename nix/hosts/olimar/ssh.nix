@@ -20,6 +20,7 @@
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIcj44HxZhWg7Yf7aa7FKCeeGCI0eRHg6xZc2UdYKSVJ daniel@koppai"
     # pikpik (macOS work laptop). Fingerprint: SHA256:eiQ5u0YqSr6GgwYK5Gm7/F9TmR4chsZOFyHUGGcEdbQ
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ6wwsCZuk6Xnr9MHsoUjNnVSMS8hpHwlv6Pu8mq1HlG danielmontilla@pikpik"
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIUilmlq4KxadohBaM1ASBKH+CuCGYyK7/Zh86knmUoM herdr-mobile"
   ];
 
   # Tailscale mesh VPN for internet reachability (free personal plan)
