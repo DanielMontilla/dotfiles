@@ -18,6 +18,14 @@
     ./networking.nix
     ./user.nix
     ./packages.nix
+    ../../apps/antigravity.nix
+    ../../apps/claude.nix
+    ../../apps/codex.nix
+    ../../apps/herdr.nix
+    ../../apps/herdr-app.nix
+    ../../apps/opencode.nix
+    ../../apps/pi.nix
+    ../../apps/zed.nix
     ./bluetooth.nix
     ./fonts.nix
     ./ssh.nix
