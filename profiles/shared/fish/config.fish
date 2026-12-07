@@ -1,3 +1,7 @@
+# The following lines were added by Docker Desktop to add commands to your PATH.
+export PATH="$PATH:/Users/danielmontilla/.docker/bin"
+# End of Docker Desktop section.
+
 # Load optional machine-local environment settings. Keep ~/.secrets out of the
 # dotfiles repo; this file uses fish syntax (for example: set -gx TOKEN value).
 if test -f $HOME/.secrets
