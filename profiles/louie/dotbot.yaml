@@ -22,6 +22,8 @@
       force: true
 
 - link:
+    ~/.codex/config.toml: profiles/shared/codex.config
+
     ~/.gitconfig: profiles/shared/git/gitconfig
 
     ~/.ssh/config: profiles/louie/ssh/config
