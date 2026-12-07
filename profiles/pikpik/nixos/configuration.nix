@@ -5,6 +5,22 @@ let
   # exists (`id -- "$primaryUser"`), and it is used for Homebrew's ownership
   # and for per-user `defaults write`.
   user = "danielmontilla";
+
+  installAntigravity = pkgs.writeShellScript "antigravity-install" ''
+    set -euo pipefail
+
+    target="$HOME/.local/bin/agy"
+    if [ -x "$target" ]; then
+      exit 0
+    fi
+
+    # Keep the vendor installer's shell setup out of the dotfiles-managed home.
+    export PATH="${lib.makeBinPath [ pkgs.bash pkgs.coreutils pkgs.curl pkgs.gnutar pkgs.gzip ]}:/usr/bin:/bin"
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    curl -fsSL https://antigravity.google/cli/install.sh | HOME="$tmp" bash
+    install -Dm755 "$tmp/.local/bin/agy" "$target"
+  '';
 in
 {
   # Set once on a new machine; do not bump it later (see `darwin-rebuild changelog`).
@@ -30,6 +46,13 @@ in
   # Accessibility/Network-Extension grants survive updates, and the app can
   # update itself.
   environment.systemPackages = import ./packages.nix { inherit pkgs unstable; };
+
+  # Bootstrap once during rebuild. `agy update` manages subsequent versions.
+  system.activationScripts.postActivation.text = ''
+    if ! /usr/bin/sudo -H -u ${user} ${installAntigravity}; then
+      echo 'Antigravity CLI installation failed. The next rebuild will retry.' >&2
+    fi
+  '';
 
   programs.fish.enable = true;
   programs.direnv = {
