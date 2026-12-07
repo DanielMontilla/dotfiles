@@ -29,6 +29,13 @@
       path: profiles/shared/herdr/config.toml
       force: true
 
+    # Herdr plugins are registered separately with `herdr plugin link`. Keep
+    # the source and per-plugin config in the managed config tree first.
+    ~/.config/herdr/plugins/phorsmalahti.space-topic/:
+      path: profiles/shared/herdr/plugins/phorsmalahti.space-topic/*
+    ~/.config/herdr/plugins/config/phorsmalahti.space-topic/config.toml:
+      path: profiles/shared/herdr/plugins/config/phorsmalahti.space-topic/config.toml
+
     ~/.config/zed/:
       path: profiles/shared/zed/*
 

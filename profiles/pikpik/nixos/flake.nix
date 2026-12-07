@@ -52,6 +52,8 @@
       # Same CLI set, for `nix develop` inside the repo.
       devShells.${system}.default = pkgs.mkShell { packages = cliPackages; };
 
+      packages.${system}.herdr-core = import ./herdr-core.nix { inherit pkgs; };
+
       # `nix build .#darwinPackages.<pkg>` convenience, as in the nix-darwin
       # template flake.
       darwinPackages = self.darwinConfigurations.pikpik.pkgs;

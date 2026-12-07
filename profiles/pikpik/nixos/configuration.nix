@@ -58,6 +58,9 @@ in
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;
+    # Trust every .envrc under the vz checkout, so new worktrees load without
+    # a per-directory `direnv allow`.
+    settings.whitelist.prefix = [ "/Users/danielmontilla/dev/vz" ];
   };
   programs.fish.interactiveShellInit = ''
     direnv hook fish | source
@@ -102,6 +105,7 @@ in
   # so a pre-existing file on a work Mac keeps working, and nothing is appended
   # by hand. These are the same keys olimar/louie use on the mesh.
   users.users.${user}.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIcj44HxZhWg7Yf7aa7FKCeeGCI0eRHg6xZc2UdYKSVJ daniel@koppai"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIZ+ZZJOYG8B7Rn5ZQdBAXsBgBQygJ7Vk6zlTfogMwyJ daniel@olimar"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN/nUf7c2Sekdov5CZspz7GslJacskM2MA8mrnwKdbhO daniel@louie"
     # oatchi (Linux). Fingerprint: SHA256:aM0msWCwmJj5gTUXTHat7cDlGG4zcyomkrdAqQONvuw
@@ -126,7 +130,10 @@ in
       cleanup = "none";
     };
 
-    casks = [ "ghostty" "zed" "tailscale-app" "karabiner-elements" ];
+    # Docker Desktop: the Nix `docker` package is client-only, so the daemon
+    # (and the socket at /var/run/docker.sock that SST's docker-build uses)
+    # comes from this cask. Start it once after the first rebuild.
+    casks = [ "ghostty" "zed" "tailscale-app" "karabiner-elements" "docker" ];
     enableFishIntegration = true;
   };
 

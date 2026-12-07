@@ -60,10 +60,12 @@ with pkgs;
   dotbot
   gh
   mosh
+  nodejs_22
 ]
 ++ [
   codex
   unstable.claude-code
   unstable.herdr
+  (import ./herdr-core.nix { inherit pkgs; })
   unstable.opencode
 ]

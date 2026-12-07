@@ -166,6 +166,7 @@ Declared in `nixos/configuration.nix`:
 | `zed` | Cask tracks the latest release (`autobump`), and Zed **updates itself**. The Nix-packaged app lives in the read-only store, so auto-update was impossible. |
 | `ghostty` | Same: self-updating, and a stable `/Applications` path keeps permission grants alive. |
 | `tailscale-app` | Needs the Network Extension; only the app ships it. Homebrew renamed this cask from `tailscale` to `tailscale-app` — the old token still installs but prints a rename warning. |
+| `docker` | Docker Desktop. The Nix `docker` package is client-only; the daemon and `/var/run/docker.sock` (used by SST's `docker-build`) come from the cask. Open Docker Desktop once after the first rebuild and accept its prompts. |
 
 Homebrew is installed in §2; `darwin-rebuild switch` then runs `brew bundle` and
 installs the casks. Notes:
@@ -210,9 +211,17 @@ rm -f ~/.local/bin/claude ~/.local/bin/codex ~/.local/bin/zed ~/.local/bin/herdr
 type -a claude codex zed herdr
 ```
 
-**Herdr config is not linked:** `profiles/shared/herdr/` includes Linux/Windows
-notification plugins. Link only `config.toml` on macOS if you want the same
-prefix key, theme, and fish default shell.
+The shared Linux/Windows notification plugins are not used on macOS. Pikpik
+links the common Herdr config and the Space Topic rename plugin. After running
+`./scripts/link pikpik`, register the local plugin once:
+
+```sh
+herdr plugin link ~/.config/herdr/plugins/phorsmalahti.space-topic
+herdr plugin list
+```
+
+The plugin needs Node.js 22, included in the Pikpik package set. Restart Herdr
+or run `herdr server reload-config` after linking or changing its manifest.
 
 ## 7. Tailscale
 
