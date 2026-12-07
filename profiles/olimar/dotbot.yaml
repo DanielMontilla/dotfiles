@@ -56,6 +56,9 @@
     ~/.config/herdr/:
       path: profiles/shared/herdr/*
 
+    ~/.config/herdr-app/mods/agent-usage:
+      path: profiles/shared/herdr-app/mods/agent-usage
+
     ~/.config/zed/:
       path: profiles/shared/zed/*
     ~/.var/app/dev.zed.Zed/config/zed/:

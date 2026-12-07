@@ -27,6 +27,7 @@
           tailscale
           sshfs
           fuse3
+          nodejs_22
           herdr-app
         ];
       };
@@ -47,6 +48,7 @@
           tailscale
           sshfs
           fuse3
+          nodejs_22
           herdr-app
         ];
       };

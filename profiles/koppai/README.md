@@ -1,8 +1,8 @@
 # koppai — Windows (no nix)
 
 Profile for a **native Windows machine**. PowerShell installs Herdr, and
-Dotbot links Zed, the Herdr app keymap, and SSH configs into the Windows user
-profile.
+Dotbot links Zed, the Herdr app keymap and mods, and SSH configs into the
+Windows user profile.
 
 ## Layout
 
@@ -22,6 +22,8 @@ profiles/koppai/
   <https://www.python.org/downloads/> and tick *"Add python.exe to PATH"*.
 - **dotbot** — installed automatically by `scripts/install.ps1 koppai` via
   `python -m pip install --user dotbot`.
+- **Node.js 18+** for Agent Usage. Install [Node.js](https://nodejs.org/en/download)
+  on the Windows PATH.
 - **Developer Mode** (or an elevated shell) — dotbot creates real symlinks,
   and on Windows those need Developer Mode or admin rights:
   *Settings → Privacy & security → For developers → Developer Mode*.
@@ -55,6 +57,7 @@ Open **Herdr** from the Start menu. Run the installer again to update it.
 | `profiles/shared/zed/*` | `~/AppData/Roaming/Zed/` (i.e. `%APPDATA%\Zed`) |
 | `profiles/shared/herdr-app/keys.json` | `~/.config/herdr-app/keys.json` |
 | `profiles/shared/herdr-app/mods/tui-prefix/` | `~/.config/herdr-app/mods/tui-prefix/` |
+| `profiles/shared/herdr-app/mods/agent-usage/` | `~/.config/herdr-app/mods/agent-usage/` |
 | `profiles/koppai/ssh/config` | `~/.ssh/config` |
 
 Because it's a symlink, edits you make in Zed write straight back into the
@@ -67,6 +70,8 @@ The desktop app keeps its own home (`~/.config/herdr-app`) and does **not**
 read the TUI's `config.toml`. `keys.json` is its full default keymap plus
 `Ctrl+Space`, which opens the `tui-prefix` mod: the next key runs the TUI's
 prefix action.
+
+`Alt+Shift+U` opens [Agent Usage](../shared/herdr-app/README.md#agent-usage).
 
 | Key | Action |
 |---|---|

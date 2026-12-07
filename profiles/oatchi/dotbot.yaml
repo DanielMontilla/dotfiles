@@ -32,8 +32,7 @@
       path: profiles/shared/herdr/*
       force: true
 
-    # The desktop app keeps its own home. Link only keys.json and the
-    # tui-prefix mod; the app generates the rest (AGENTS.md, frame/, ...).
+    # The desktop app generates its own AGENTS.md, frame/, and other state.
     ~/.config/herdr-app/keys.json:
       path: profiles/shared/herdr-app/keys.json
       force: true
@@ -41,6 +40,9 @@
     ~/.config/herdr-app/mods/tui-prefix:
       path: profiles/shared/herdr-app/mods/tui-prefix
       force: true
+
+    ~/.config/herdr-app/mods/agent-usage:
+      path: profiles/shared/herdr-app/mods/agent-usage
 
     ~/.ssh/config:
       path: profiles/oatchi/ssh/config

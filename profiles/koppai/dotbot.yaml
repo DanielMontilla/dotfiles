@@ -22,6 +22,9 @@
       path: profiles/shared/herdr-app/mods/tui-prefix
       force: true
 
+    "~/.config/herdr-app/mods/agent-usage":
+      path: profiles/shared/herdr-app/mods/agent-usage
+
     # OpenSSH on Windows reads ~/.ssh/config from the user profile dir
     "~/.ssh/config":
       path: profiles/koppai/ssh/config

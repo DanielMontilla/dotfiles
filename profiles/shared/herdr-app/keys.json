@@ -1,6 +1,7 @@
 {
   "global": {
     "ctrl-space": "mod.open:tui-prefix",
+    "alt-shift-u": "mod.open:agent-usage",
     "alt-1": "space.select:1",
     "alt-2": "space.select:2",
     "alt-3": "space.select:3",
