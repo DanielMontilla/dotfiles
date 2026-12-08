@@ -72,3 +72,38 @@ limits. See the [upstream usage guide](https://github.com/stefanoginella/herdr-p
 for the Claude statusline format and Docker collection details.
 
 The mod files are vendored from [Herdr Power Tools at `5c4ca4a`](https://github.com/stefanoginella/herdr-powertools/tree/5c4ca4aebff7ef007c71aecf755876189eeec397/packages/agent-usage), then patched here: upstream supports Claude Code and Codex only, and this fork adds the OpenCode and Antigravity collectors (in `collect.mjs`, `reduce.js`, `main.js`, `glance.js`). Keep those changes when re-vendoring.
+
+## herdr-nvim
+
+[herdr-nvim](https://github.com/ChmaraX/herdr-nvim) opens a file tree and its
+own nvim beside the tab's agent. It is **not vendored here**: upstream's
+recipe says not to copy the folders. The mod runs a prebuilt binary from
+`~/.config/herdr-app/mods/herdr-nvim/bin/`, and its installer also patches the
+active layout (the `files` slot, a floating sync block, the pane headers) and
+adds its keys. Copying only the JavaScript leaves the mod unable to start nvim.
+
+Install or upgrade it per machine, with Herdr running:
+
+- macOS / Linux:
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/ChmaraX/herdr-nvim/main/install.sh | sh -s -- --app
+  ```
+- Windows (PowerShell):
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ChmaraX/herdr-nvim/main/install.ps1))) -App -InstallNvim
+  ```
+
+Add `-InstallNvim` / `--install-nvim` only on a machine without Neovim 0.10+;
+the installer then puts Neovim under `~/.local/share/herdr-nvim/nvim` and
+records it in `~/.config/herdr-nvim/config.toml`. The installer adds
+`mods/herdr-nvim` and `mods/herdr-nvim-header`, binds `alt-e`/`alt-o`/
+`alt-shift-e` on Windows (`cmd-e`/`cmd-o`/`cmd-shift-e` elsewhere) where they
+are free, and wraps the layout's `files` block and pane headers. Run it again
+to upgrade; `--uninstall` restores the layout.
+
+On Windows the installer writes `~/.config/herdr-app/keys.json` through an
+atomic replace, which turns the dotfiles symlink into a real file. After an
+install or upgrade, copy any new keys into `profiles/shared/herdr-app/keys.json`,
+delete `~/.config/herdr-app/keys.json`, and re-run `.\scripts\link.ps1 koppai`
+to restore the link. `Sync-HerdrMods` mirrors only the shared mods, so it
+leaves `herdr-nvim` and `herdr-nvim-header` in place.

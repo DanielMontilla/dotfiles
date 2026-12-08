@@ -65,7 +65,10 @@ write straight back into the repo. The Herdr mods are **copied**, not linked:
 Herdr's mod loader resolves each module's real path and refuses files outside
 the mod folder, so a symlinked mod silently fails to load (its command-palette
 entry never appears). `scripts/link.ps1` mirrors the shared mods after dotbot
-runs; re-run it after pulling changes to the mods.
+runs; re-run it after pulling changes to the mods. The `herdr-nvim` and
+`herdr-nvim-header` mods are exceptions: their own installer creates them and
+patches the layout, so `link.ps1` leaves them alone (see
+[herdr-nvim](../shared/herdr-app/README.md#herdr-nvim)).
 
 ## Herdr app keys
 
@@ -75,6 +78,13 @@ read the TUI's `config.toml`. `keys.json` is its full default keymap plus
 prefix action.
 
 `Alt+Shift+U` opens [Agent Usage](../shared/herdr-app/README.md#agent-usage).
+`Alt+E`, `Alt+O` and `Alt+Shift+E` belong to [herdr-nvim](../shared/herdr-app/README.md#herdr-nvim):
+open/close its tree with an nvim pane, list the files the agent touched, and
+jump into the tree.
+
+The `herdr-nvim` and `herdr-nvim-header` mod folders are managed by
+herdr-nvim's own installer, not by `scripts/link.ps1`; that installer also
+patches the active layout. See the shared README before upgrading it.
 
 | Key | Action |
 |---|---|
