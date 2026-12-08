@@ -67,7 +67,10 @@ export function publishLimits(s) {
   if ((shared(DASHBOARD_LIMITS)?.at ?? 0) >= s.at) return;
   const w = s.weeks.claude;
   const claude = w?.at != null ? { at: w.at, pct: w.pct ?? null, resets: w.end ?? null, samples: w.samples ?? [], fiveHour: w.fiveHour ?? null } : null;
-  setShared(DASHBOARD_LIMITS, { at: s.at, claude, codex: snapshotCodex(s) });
+  // The week's tokens and cost per agent: the widget's rows for agents without a limit reading.
+  const usage = ((s.ranges?.week?.mgroups) ?? []).filter((g) => g.T > 0 && g.agent)
+    .map((g) => ({ agent: g.agent, tok: g.T, cost: g.cost, est: g.est }));
+  setShared(DASHBOARD_LIMITS, { at: s.at, claude, codex: snapshotCodex(s), usage });
 }
 
 export default class Glance {
@@ -75,6 +78,7 @@ export default class Glance {
     this.role = role;
     this.reading = null;   // Claude's limits and the time of their reading
     this.codex = null;     // { week, short }: the session file's or the snapshot's, by codexPick
+    this.usage = null;     // the week's tokens and cost per agent, from the dashboard's snapshot
     this.codexKeep = { week: null, short: null }; // codexPick's held readings and resets, by kind
     this.codexAt = 0;
     this.dashboardAt = 0;
@@ -97,6 +101,7 @@ export default class Glance {
     this.dashboardAt = update.at;
     this.reading = update.claude;
     this.codex = update.codex;
+    this.usage = update.usage ?? null;
     this.codexAt = update.at;
     return this.updateShown(now);
   }
@@ -137,7 +142,7 @@ export default class Glance {
   }
 
   updateShown(now) {
-    const shown = widgetRows(this.reading, this.codex, now);
+    const shown = widgetRows(this.reading, this.codex, now, this.usage);
     const sig = JSON.stringify(shown);
     if (sig === this.sig) return false;
     this.sig = sig;
@@ -220,8 +225,11 @@ export default class Glance {
   }
 
   tip(x) {
+    if (x.use) return `${x.label} · ${x.words}`;
     return `${x.label}${x.weekly ? " week" : ""} · ${x.pct}% used · ${x.words}${x.rate ? ` · last hour ${x.rate}` : ""}`;
   }
+
+  costWords(c, est) { return c === null ? "" : `${est ? "~" : ""}$${c < 10 ? c.toFixed(2) : Math.round(c)}`; }
 
   side(t, rows, width) {
     const el = v_flex().id("usage-side").size_full().px(16).justify_center().gap(4).cursor_pointer()
@@ -233,11 +241,19 @@ export default class Glance {
     const mono = MONO();
     if (rows.length === 1) {
       const x = rows[0];
-      el.child(h_flex().gap(5).items_center()
-        .child(agentIcon(x.agent, 12))
-        .child(div().flex_1().text_size(11.5).text_color(x.old ? t.dim : t.muted).child(x.weekly ? `${x.label} week` : x.label))
-        .child(div().font_family(mono).text_size(13).font_semibold().text_color(x.old ? t.dim : t.foreground).child(`${x.pct}%`)));
-      el.child(this.track(t, x, 4, 8));
+      if (x.use) {
+        el.child(h_flex().gap(5).items_center()
+          .child(agentIcon(x.agent, 12))
+          .child(div().flex_1().text_size(11.5).text_color(t.muted).child(x.label))
+          .child(div().font_family(mono).text_size(13).font_semibold().text_color(t.foreground).child(x.tok))
+          .when(x.cost !== null, (d) => d.child(div().font_family(mono).text_size(11).text_color(t.dim).child(this.costWords(x.cost, x.est)))));
+      } else {
+        el.child(h_flex().gap(5).items_center()
+          .child(agentIcon(x.agent, 12))
+          .child(div().flex_1().text_size(11.5).text_color(x.old ? t.dim : t.muted).child(x.weekly ? `${x.label} week` : x.label))
+          .child(div().font_family(mono).text_size(13).font_semibold().text_color(x.old ? t.dim : t.foreground).child(`${x.pct}%`)));
+        el.child(this.track(t, x, 4, 8));
+      }
     } else {
       el.gap(5);
       for (const x of rows) {
@@ -248,22 +264,29 @@ export default class Glance {
             this.hoverAgent = over ? x.agent : null;
             cx.notify();
           });
-        row.child(h_flex().w(width < 210 ? 62 : 74).flex_none().gap(5).items_center()
+        const head = h_flex().w(width < 210 ? 62 : 74).flex_none().gap(5).items_center()
           .child(agentIcon(x.agent, 12))
-          .child(div().text_size(11.5).text_color(x.old ? t.dim : t.muted).child(x.label)))
-          .child(div().flex_1().min_w(0).child(this.track(t, x, 4, 8)))
-          .child(div().w(32).flex_none().text_right().font_family(mono).text_size(12).font_semibold().text_color(x.old ? t.dim : t.foreground).child(`${x.pct}%`));
+          .child(div().text_size(11.5).text_color(x.old ? t.dim : t.muted).child(x.label));
+        if (x.use) {
+          row.child(head).child(div().flex_1())
+            .child(div().font_family(mono).text_size(12).text_color(t.muted).child(x.tok))
+            .when(x.cost !== null, (d) => d.child(div().font_family(mono).text_size(11).text_color(t.dim).child(this.costWords(x.cost, x.est))));
+        } else {
+          row.child(head)
+            .child(div().flex_1().min_w(0).child(this.track(t, x, 4, 8)))
+            .child(div().w(32).flex_none().text_right().font_family(mono).text_size(12).font_semibold().text_color(x.old ? t.dim : t.foreground).child(`${x.pct}%`));
+        }
         el.child(row);
       }
     }
 
     const x = widgetForecast(rows, this.hoverAgent);
-    const color = x.old ? t.dim : x.level === "ok" ? t.muted : levelColor(x.level, t);
+    const color = !x ? t.dim : x.old ? t.dim : x.level === "ok" ? t.muted : levelColor(x.level, t);
     const footer = h_flex().id("usage-forecast").gap(6).items_center().text_size(11.5)
-      .tooltip(x.agent ? this.tip(x) : rows.map((r) => this.tip(r)).join("\n"))
-      .when(Boolean(x.agent), (d) => d.child(agentIcon(x.agent, 12)))
-      .child(div().flex_1().min_w(0).truncate().text_color(color).child(x.words));
-    if (x.rate && width >= 250) footer.child(div().flex_none().font_family(mono).text_size(11).text_color(t.muted).child(x.rate));
+      .tooltip(x?.agent ? this.tip(x) : rows.map((r) => this.tip(r)).join("\n"))
+      .when(Boolean(x?.agent), (d) => d.child(agentIcon(x.agent, 12)))
+      .child(div().flex_1().min_w(0).truncate().text_color(color).child(x ? x.words : rows.some((r) => r.use) ? "usage only · no quota reading" : "no limit reading yet"));
+    if (x?.rate && width >= 250) footer.child(div().flex_none().font_family(mono).text_size(11).text_color(t.muted).child(x.rate));
     const working = agents().filter((a) => a.status === "working").length;
     if (working) footer.child(div().size(5).rounded(2.5).flex_none().bg(t.working).loop("opacity", { from: 0.25, to: 1, period: 1600 }))
       .child(div().flex_none().text_color(t.muted).child(String(working)));
@@ -275,6 +298,13 @@ export default class Glance {
       .hover((st) => st.bg(t.hover)).on_click(() => this.open());
     if (!rows.length) return el.child(div().text_size(11.5).text_color(t.dim).child("—"));
     for (const x of rows) {
+      if (x.use) {
+        el.child(v_flex().id(`usage-rail-${x.agent}`).items_center().tooltip(this.tip(x))
+          .child(h_flex().gap(2).items_center().h(14)
+            .child(agentIcon(x.agent, 10))
+            .child(div().font_family(MONO()).text_size(10.5).text_color(t.muted).child(x.tok))));
+        continue;
+      }
       el.child(v_flex().id(`usage-rail-${x.agent}`).items_center().tooltip(this.tip(x))
         .child(h_flex().gap(2).items_center().h(14)
           .child(agentIcon(x.agent, 10))

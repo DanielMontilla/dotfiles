@@ -56,10 +56,16 @@ Put it after the `sidebar-top` child in the clone's `sidebar` column:
 {
   "id": "usage-side",
   "type": "block",
-  "size": { "px": 62 },
+  "size": { "px": 96 },
   "content": { "mod": "agent-usage", "props": { "role": "side" } }
 }
 ```
+
+The widget shows one row per agent: a limit gauge and its even pace when a
+quota reading exists, otherwise the last 7 days' tokens and cost from the
+dashboard (so OpenCode and Antigravity, which record no quota, still show
+up). Hover a row for its forecast; click the block to open the full dialog.
+Leave it taller than the old 62px when more than two agents have data.
 
 The Windows sidebar widget uses `sh.exe` from Git for Windows to read Codex
 limits. See the [upstream usage guide](https://github.com/stefanoginella/herdr-powertools/blob/5c4ca4aebff7ef007c71aecf755876189eeec397/docs/usage.md)

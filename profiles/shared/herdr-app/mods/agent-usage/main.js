@@ -1007,7 +1007,25 @@ export default class Usage extends View {
     const list = this.weekly();
     if (!list.length) {
       const w = s.weeks?.claude;
-      return row.h(h).child(this.note(t, w?.stale ? `No reading since the reset ${when(w.stale, Date.now())}.` : "No weekly reading yet."));
+      const note = w?.stale ? `No reading since the reset ${when(w.stale, Date.now())}.` : "No weekly limit reading yet.";
+      // No gauge to draw, but the week's usage is here: every agent's tokens and cost, so a
+      // subscription without a limit reading is still accounted for.
+      const groups = ((s.ranges?.week?.mgroups) ?? []).filter((g) => g.T > 0);
+      if (!groups.length) return row.h(h).child(this.note(t, note));
+      const summary = v_flex().flex_1().min_w(0).gap(4).pt(8)
+        .child(h_flex().gap(8).items_center()
+          .child(div().text_size(BODY).text_color(t.muted).child("Usage"))
+          .child(div().text_size(LABEL).text_color(t.dim).child("tokens, last 7 days")));
+      for (const g of groups) {
+        summary.child(h_flex().flex_none().h(24).gap(8).items_center()
+          .child(agentIcon(g.agent, 13))
+          .child(div().w(110).text_size(BODY).child(AGENTS[g.agent] ?? g.agent))
+          .child(div().flex_1())
+          .child(div().font_family(MONO).text_size(BODY).child(tokens(g.T)))
+          .child(div().w(USD_W).flex_none().text_right().font_family(MONO).text_size(BODY).text_color(t.dim)
+            .child(g.cost > 0 ? money(g.cost, g.est) : "")));
+      }
+      return row.h(h).child(summary);
     }
     const shown = lay.wide ? list : [list.includes(this.focused()) ? this.focused() : list[0]];
     const tabs = !lay.wide && list.length > 1;

@@ -239,8 +239,22 @@ export function short(b, now) {
   return `heading for ${Math.round(p?.projected ?? b.pct)}%`;
 }
 
-// One forecast per agent in sidebar order. Each speaks for that agent's most urgent window.
-export function widgetRows(claude, codex, now) {
+// The agents a row can speak for, in the widget's order.
+export const AGENT_NAMES = { claude: "Claude", codex: "Codex", opencode: "OpenCode", antigravity: "Antigravity" };
+export const AGENT_ORDER = ["claude", "codex", "opencode", "antigravity"];
+
+// A token count as the widget says it: "947M", "1.2B", "48K".
+export function compactTokens(n) {
+  n = Number(n) || 0;
+  if (n >= 1e9) return `${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace(/\.0$/, "")}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace(/\.0$/, "")}M`;
+  if (n >= 1e3) return `${Math.round(n / 1e3)}K`;
+  return String(Math.round(n));
+}
+
+// One forecast per agent in sidebar order. Each speaks for that agent's most urgent window; an
+// agent with no reading (`usage`) gets a row of its own with the week's tokens and cost instead.
+export function widgetRows(claude, codex, now, usage = null) {
   const old = claude?.at != null && now - claude.at > 6 * HOUR_MS;
   const blocks = [];
   const add = (agent, label, x, windowMs) => {
@@ -253,6 +267,7 @@ export function widgetRows(claude, codex, now) {
   if (codex?.short) add("codex", `Codex ${dur(codex.short.windowMs)}`, codex.short, codex.short.windowMs);
   const ranked = byDanger(blocks, (x) => x.b);
   const rows = [];
+  const withLimit = new Set(ranked.map((x) => x.agent));
   for (const agent of ["claude", "codex"]) {
     const worst = ranked.find((x) => x.agent === agent);
     if (!worst) continue;
@@ -264,6 +279,19 @@ export function widgetRows(claude, codex, now) {
     rows.push({ agent, label, weekly, primary: worst === ranked[0], pct: Math.round(b.pct), even: Math.round(b.even * 2) / 2,
       level: b.level, old: stale, words, rate: bu ? `${formatRate(bu.perHour)}%/h` : null });
   }
+  // Every other agent that spent anything this week: its tokens (and its own cost, when known).
+  const byAgent = new Map();
+  for (const g of usage ?? []) if (g && typeof g.tok === "number" && g.tok > 0) byAgent.set(g.agent, g);
+  for (const agent of AGENT_ORDER) {
+    if (withLimit.has(agent) || !byAgent.has(agent)) continue;
+    const g = byAgent.get(agent);
+    const label = AGENT_NAMES[agent] ?? agent;
+    const cost = typeof g.cost === "number" && g.cost > 0 ? g.cost : null;
+    const est = cost !== null && typeof g.est === "number" && g.est > 0;
+    const tok = compactTokens(g.tok);
+    const dollars = cost === null ? null : `${est ? "~" : ""}$${cost < 10 ? cost.toFixed(2) : Math.round(cost)}`;
+    rows.push({ agent, label, use: true, tok, cost, est, words: `${tok} tokens${dollars !== null ? ` · ${dollars}` : ""}` });
+  }
   return rows;
 }
 
@@ -274,7 +302,7 @@ export function widgetForecast(rows, hoveredAgent) {
   if (rows.length === 2 && rows.every((r) => !r.old && r.level === "ok" && !r.rate)) {
     return { agent: null, level: "ok", words: "both will last" };
   }
-  return rows.find((r) => r.primary);
+  return rows.find((r) => r.primary) ?? null;
 }
 
 // Theme color of a level.
