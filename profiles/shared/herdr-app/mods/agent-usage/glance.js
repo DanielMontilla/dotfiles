@@ -41,7 +41,7 @@ f=$(ls -1t "$@" | head -n 1)
 tail -c 524288 "$f" | grep '"rate_limits":{' | tail -n 8`;
 const MONO = () => settings()?.font_family ?? "JetBrains Mono";
 // The agents' own icons, in full color, from the app's home.
-export const ICON = { claude: "icons/claude.svg", codex: "icons/codex.svg" };
+export const ICON = { claude: "icons/claude.svg", codex: "icons/codex.svg", opencode: "icons/opencode.svg", antigravity: "icons/antigravity.svg" };
 export const agentIcon = (agent, size) => image(ICON[agent] ?? ICON.claude).w(size).h(size).flex_none();
 
 function find(node, id) {

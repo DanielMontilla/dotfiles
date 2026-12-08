@@ -1,4 +1,5 @@
-// collect.mjs: token usage of Claude Code and Codex on this machine, as one JSON document.
+// collect.mjs: token usage of Claude Code, Codex, OpenCode and Antigravity on this machine, as one
+// JSON document.
 //
 //   node collect.mjs [flags]
 //   node --input-type=module -e "$(cat collect.mjs)" -- [flags]
@@ -29,17 +30,20 @@
 //             and subagent flag: replies (n), tokens (in: uncached input, out, cr: cache read, cw:
 //             cache write) and cost in USD. Claude's cost is Claude Code's own; Codex's is an
 //             estimate from CODEX_PRICES (est: true), worked out when the document is printed, so
-//             a new price table re-prices the past. A model with no price has cost null. `where`:
-//             host (this machine's transcripts), container (a dev container's, `box` its name) or
-//             eval (a `claude plugin eval` run of the project, from its result file: tokens only
-//             while its trace was kept, else its cost alone; the judge's cost a row with n 0)
+//             a new price table re-prices the past. OpenCode's is its own cost for the session,
+//             split over its days by the replies; Antigravity's is null (it records none). A model
+//             with no price has cost null. `where`: host (this machine's transcripts), container
+//             (a dev container's, `box` its name) or eval (a `claude plugin eval` run of the
+//             project, from its result file: tokens only while its trace was kept, else its cost
+//             alone; the judge's cost a row with n 0)
 //   sessions  sessions a day, per project (an eval run is one)
 //   limits    claude: the statusline's reading as believed (claudeStep), its trail, its restarts
 //             (resets of the limit inside the window) and earlier weeks; codex: the newest
 //             rate_limits (primary, secondary, plan) and, for its weekly window, the reading, the
 //             hourly trail, recent samples and its restarts (week: { pct, resets, trail, samples, restarts },
-//             codexTrail) and the earlier weeks' peaks (weeks)
-//   top       the TOP_MOST biggest sessions by tokens of the last TOP_DAYS, both agents, no eval run
+//             codexTrail) and the earlier weeks' peaks (weeks). OpenCode and Antigravity record no
+//             reading: they add rows only.
+//   top       the TOP_MOST biggest sessions by tokens of the last TOP_DAYS, every agent, no eval run
 //   recent    what each project spent in the last 60 and 15 minutes (replies, tokens, cost)
 //   older     Claude Code's own daily counts from before the first transcript
 //   punch, punchDays, took (evals: { files, runs, traces, ms } when there is an eval result file)
@@ -347,6 +351,221 @@ function findSources(home) {
     for (const f of s.files) { try { s.bytes += fs.statSync(f).size; } catch {} }
   }
   return src;
+}
+
+// ---------------------------------------------------------------- OpenCode and Antigravity
+//
+// Two agents that keep no Claude- or Codex-shaped transcripts. OpenCode keeps one row per session
+// in its SQLite database (tokens, its own USD cost, the model, the folder); Antigravity keeps each
+// conversation's steps in a JSONL log under `brain/`, each model step with its token counts, and a
+// summaries database that says which folder the conversation was opened in. Neither writes a limit
+// reading, so these add rows and no gauge. Both are read only if their folder exists.
+
+// How far back sessions are read. Older days are in history already (history() keeps them).
+const PROVIDER_DAYS = 45;
+
+// node:sqlite (Node >= 22.5) is not there on Node 18 or 20: the provider is left out, not an error.
+async function openSqlite(file) {
+  let DatabaseSync;
+  try { ({ DatabaseSync } = await import('node:sqlite')); } catch { return null; }
+  try { return new DatabaseSync(file, { readOnly: true }); } catch { return null; }
+}
+
+// A stored model, `{"id":"...","providerID":"..."}`, as the name rows show.
+function modelId(value) {
+  if (typeof value !== 'string' || !value) return 'unknown';
+  try {
+    const o = JSON.parse(value);
+    if (o && typeof o === 'object' && typeof o.id === 'string' && o.id) return o.id;
+  } catch {}
+  return value;
+}
+
+const N = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
+const dayNoon = (d) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd, 12).getTime(); };
+
+// `file:///Users/x` or `file:///C:/x` as a path.
+function fileUrl(u) {
+  const m = /^file:\/\/(.*)$/.exec(u);
+  if (m) u = m[1];
+  try { u = decodeURIComponent(u); } catch {}
+  if (/^\/[A-Za-z]:[\\/]/.test(u)) u = u.slice(1);
+  return u || null;
+}
+
+async function opencodeUsage(home, now) {
+  const file = path.join(home, '.local', 'share', 'opencode', 'opencode.db');
+  if (!exists(file)) return null;
+  const db = await openSqlite(file);
+  if (!db) return null;
+  let bytes = 0;
+  try { bytes = fs.statSync(file).size; } catch {}
+
+  // A session's totals are one row; its days come from its own replies when it spans more than one.
+  // The replies of the window are read once, by an index on their time (1500 sessions: a moment).
+  const replies = new Map();
+  try {
+    const st = db.prepare("select session_id, time_created from session_message where type = 'assistant' and time_created >= ? order by time_created");
+    for (const r of st.all(now - PROVIDER_DAYS * 86400000)) {
+      const list = replies.get(r.session_id);
+      if (list) list.push(r.time_created); else replies.set(r.session_id, [r.time_created]);
+    }
+  } catch {}
+
+  let rows;
+  try {
+    rows = db.prepare(`select s.id, s.title, s.model, s.cost,
+        s.tokens_input, s.tokens_output, s.tokens_reasoning, s.tokens_cache_read, s.tokens_cache_write,
+        s.time_created, s.time_updated, s.directory,
+        p.worktree
+      from session_v2 s left join project p on p.id = s.project_id
+      where s.time_updated >= ?`).all(now - PROVIDER_DAYS * 86400000);
+  } catch { return null; }
+
+  const sessions = [];
+  for (const r of rows) {
+    const first = N(r.time_created);
+    const last = N(r.time_updated) || first;
+    if (!(last > 0)) continue;
+    const inTok = N(r.tokens_input);
+    const outTok = N(r.tokens_output) + N(r.tokens_reasoning); // reasoning is counted apart from output
+    const cr = N(r.tokens_cache_read);
+    const cw = N(r.tokens_cache_write);
+    const cost = typeof r.cost === 'number' && Number.isFinite(r.cost) ? r.cost : null;
+    // A session with no tokens and no cost (one that failed before its first reply) is no row.
+    if (inTok + outTok + cr + cw === 0 && !cost) continue;
+    const d0 = localParts(first).d;
+    const d1 = localParts(last).d;
+
+    // The shares of the session's totals: a whole one on its only day, else the replies' days.
+    const times = replies.get(r.id) || [];
+    let parts;
+    if (d0 === d1) parts = [{ d: d1, at: last, n: Math.max(1, times.length), w: 1 }];
+    else {
+      const byDay = new Map();
+      for (const t of times) {
+        const p = localParts(t);
+        if (p.d < d0 || p.d > d1) continue;
+        const b = byDay.get(p.d) || { d: p.d, at: 0, n: 0 };
+        b.n++; if (t > b.at) b.at = t;
+        byDay.set(p.d, b);
+      }
+      if (byDay.size) {
+        const total = [...byDay.values()].reduce((a, b) => a + b.n, 0);
+        parts = [...byDay.values()].sort((a, b) => (a.d < b.d ? -1 : 1)).map((b) => ({ ...b, w: b.n / total }));
+      } else parts = [{ d: d0, at: first, n: 1, w: 0.5 }, { d: d1, at: last, n: 1, w: 0.5 }];
+    }
+
+    // A session that started before the window still spends its first days outside it; the rows
+    // keep only the days the window covers, with their share.
+    const chunks = [];
+    for (const p of parts) {
+      const ts = p.at || dayNoon(p.d);
+      chunks.push({
+        ts, model: modelId(r.model),
+        in: Math.round(inTok * p.w), out: Math.round(outTok * p.w),
+        cr: Math.round(cr * p.w), cw: Math.round(cw * p.w),
+        cost: cost === null ? null : cost * p.w, n: p.n, sub: false,
+      });
+    }
+    if (!chunks.length) continue;
+    sessions.push({
+      agent: 'opencode', sid: r.id, raw: typeof r.directory === 'string' && r.directory ? r.directory : (typeof r.worktree === 'string' ? r.worktree : null),
+      title: typeof r.title === 'string' && r.title ? r.title : null, chunks,
+    });
+  }
+  return { agent: 'opencode', sessions, files: 1, bytes };
+}
+
+async function antigravityUsage(home, now) {
+  const root = path.join(home, '.gemini', 'antigravity-cli');
+  const brain = path.join(root, 'brain');
+  if (!isDir(brain)) return null;
+
+  // The conversations' folders and titles, and the parent of a sub-agent's conversation.
+  const meta = new Map();
+  const sumFile = path.join(root, 'conversation_summaries.db');
+  if (exists(sumFile)) {
+    const db = await openSqlite(sumFile);
+    if (db) {
+      try {
+        const uri = (v) => {
+          try {
+            const a = JSON.parse(v);
+            const u = Array.isArray(a) ? a.find((x) => typeof x === 'string' && x) : null;
+            return u ? fileUrl(u) : null;
+          } catch { return null; }
+        };
+        for (const r of db.prepare('select conversation_id, title, workspace_uris, parent_conversation_id, nesting_depth from conversation_summaries').all()) {
+          meta.set(r.conversation_id, {
+            raw: uri(r.workspace_uris), title: typeof r.title === 'string' && r.title ? r.title : null,
+            parent: r.parent_conversation_id || null, sub: N(r.nesting_depth) > 0,
+          });
+        }
+      } catch {}
+    }
+  }
+  const rawOf = (id) => {
+    const seen = new Set();
+    let x = id;
+    while (x && !seen.has(x)) {
+      seen.add(x);
+      const m = meta.get(x);
+      if (m && m.raw) return m.raw;
+      x = m ? m.parent : null;
+    }
+    return null;
+  };
+
+  let ids = [];
+  try { ids = fs.readdirSync(brain, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { return null; }
+
+  let files = 0, bytes = 0;
+  const sessions = [];
+  for (const id of ids) {
+    const file = path.join(brain, id, '.system_generated', 'logs', 'transcript.jsonl');
+    let text;
+    try { text = fs.readFileSync(file, 'utf8'); } catch { continue; }
+    files++; bytes += text.length;
+    const m = meta.get(id);
+    const chunks = [];
+    for (const line of text.split('\n')) {
+      // A model step is the only line shape with both of these; skip the rest before parsing.
+      if (!line || line.indexOf('"input_tokens"') < 0 || line.indexOf('"source":"MODEL"') < 0) continue;
+      let o;
+      try { o = JSON.parse(line); } catch { continue; }
+      if (!o || o.source !== 'MODEL' || typeof o.input_tokens !== 'number') continue;
+      const ts = Date.parse(o.created_at);
+      if (!Number.isFinite(ts)) continue;
+      chunks.push({
+        ts, model: typeof o.model === 'string' && o.model ? o.model : 'unknown',
+        in: o.input_tokens, out: N(o.output_tokens), cr: N(o.cache_read_tokens), cw: 0,
+        cost: null, n: 1, sub: Boolean(m && m.sub),
+      });
+    }
+    if (!chunks.length) continue;
+    chunks.sort((a, b) => a.ts - b.ts);
+    sessions.push({ agent: 'antigravity', sid: id, raw: rawOf(id), title: (m && m.title) || null, chunks });
+  }
+  if (!files) return null;
+  return { agent: 'antigravity', sessions, files, bytes };
+}
+
+// Every other agent's sessions, and a line for took.sources. A provider that fails is left out
+// with a note on stderr; the collection goes on.
+async function readProviders(home, now) {
+  const out = { sessions: [], sources: [] };
+  for (const fn of [opencodeUsage, antigravityUsage]) {
+    try {
+      const r = await fn(home, now);
+      if (!r) continue;
+      out.sessions.push(...r.sessions);
+      out.sources.push({ agent: r.agent, where: 'host', box: null, files: r.files, bytes: r.bytes });
+    } catch (e) {
+      process.stderr.write(`collect: ${fn.name} left out: ${e.message}\n`);
+    }
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- dev containers, through docker
@@ -1107,7 +1326,8 @@ function earlierCodexWeeks(weeks, current) {
 }
 
 // evals: (the folders host sessions started in) → readEvals()'s answer, or null for none.
-function finish(col, sources, home, now, evals = null) {
+// providers: OpenCode's and Antigravity's sessions, from readProviders(), whose rows are added here.
+function finish(col, sources, home, now, evals = null, providers = []) {
   const today = localParts(now).d;
   const hourlyFrom = dayShift(today, -(HOURLY_DAYS - 1));
   const wt = herdrWorktrees(home);
@@ -1195,6 +1415,9 @@ function finish(col, sources, home, now, evals = null) {
     st.raw = cwd || '/';
     if (cwd && st.src.where === 'host') raws.push({ path: cwd, where: st.src.where });
   }
+
+  // --- OpenCode and Antigravity: their folders have to be known before the mapper is made.
+  for (const s of providers) if (s.raw) raws.push({ path: s.raw, where: 'host' });
 
   const mapProject = projectMapper(raws, wt);
   // Plugin evals are run from their project: look where host sessions started, and in the
@@ -1375,6 +1598,34 @@ function finish(col, sources, home, now, evals = null) {
     for (const [k, v] of [...x.models].sort((a, b) => (a[0] < b[0] ? -1 : 1))) if (v > most) { most = v; model = k; }
     const { models, subTok, ...rest } = x;
     tops.push({ ...rest, model, cost: x.cost === null ? null : round6(x.cost), est: true, sub: x.tok > 0 ? Math.round((subTok / x.tok) * 1e4) / 1e4 : 0 });
+  }
+
+  // --- OpenCode and Antigravity: a session's steps are rows, with its own cost when it has one.
+  for (const s of providers) {
+    if (!s.chunks.length) continue;
+    const raw = s.raw || '';
+    const base = from({ agent: s.agent, where: 'host', box: null, project: mapProject(raw) }, raw);
+    let tok = 0, cost = 0, anyCost = false, first = Infinity, last = -Infinity, n = 0, subTok = 0;
+    const models = new Map();
+    for (const c of s.chunks) {
+      add(base, { ts: c.ts, model: c.model, sub: c.sub, in: c.in, out: c.out, cr: c.cr, cw: c.cw, count: c.n }, c.cost, s.sid);
+      const t = tokSum(c);
+      tok += t; n += c.n;
+      if (c.sub) subTok += t;
+      if (typeof c.cost === 'number') { anyCost = true; cost += c.cost; }
+      models.set(c.model, (models.get(c.model) || 0) + t);
+      if (c.ts < first) first = c.ts;
+      if (c.ts > last) last = c.ts;
+    }
+    if (!Number.isFinite(first)) continue;
+    let model = null, most = -1;
+    for (const [k, v] of [...models].sort((a, b) => (a[0] < b[0] ? -1 : 1))) if (v > most) { most = v; model = k; }
+    tops.push({
+      agent: s.agent, sessionId: s.sid, project: base.project, where: 'host', box: null, title: s.title,
+      first, last, n, tok, cost: anyCost ? round6(cost) : null,
+      model: model || (s.chunks[0] && s.chunks[0].model) || 'unknown',
+      sub: tok > 0 ? Math.round((subTok / tok) * 1e4) / 1e4 : 0,
+    });
   }
 
   // --- Plugin evals: a run is a session of its project, at its end, marked where 'eval'. With its
@@ -1850,7 +2101,8 @@ async function main(argv) {
     }
   }
 
-  const res = finish(col, sources, home, now, (folders) => readEvals(folders, stateDir));
+  const providers = await readProviders(home, now);
+  const res = finish(col, sources, home, now, (folders) => readEvals(folders, stateDir), providers.sessions);
   const limits = claudeLimits(home);
   const codex = res.codexLimits;
   if (codex) codex.weeks = earlierCodexWeeks(Object.fromEntries(res.codexWindows.slice(-TRAIL_WEEKS).map((w) => [String(w.resets), w.trail])), codex.week ? String(res.codexWindows.find((w) => w.current).resets) : null);
@@ -1898,6 +2150,7 @@ async function main(argv) {
       bad: col.bad,
       sources: [
         ...sources.filter((s) => s.files.length).map((s) => ({ agent: s.agent, where: s.where, box: s.box, files: s.files.length, bytes: s.bytes, ...(s.via ? { via: s.via } : {}) })),
+        ...providers.sources,
         ...(dk?.entries ?? []),
       ],
       // "ok", "absent" (no docker on PATH), "timeout", or the first line of docker's error

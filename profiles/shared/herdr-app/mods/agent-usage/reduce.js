@@ -45,6 +45,11 @@ export const SCRATCH_KEY = "scratch";
 // container's name has a NUL.
 export const EVAL_BOX = "\u0000evals";
 
+// The agents, in the order Models and the tables show them. Only the first two have a weekly limit
+// to forecast; the others add usage rows alone.
+export const AGENT_ORDER = ["claude", "codex", "opencode", "antigravity"];
+export const agentOf = (a) => (AGENT_ORDER.includes(a) ? a : a === "codex" ? "codex" : "claude");
+
 export const RANGES = [
   { id: "day", label: "24 hours", title: "Last 24 hours", before: "the day before", empty: "Nothing ran in the last 24 hours." },
   { id: "week", label: "7 days", title: "Last 7 days", before: "the 7 days before", empty: "Nothing ran in the last 7 days." },
@@ -190,7 +195,7 @@ export function prepare(docs, now) {
       if (!s || !Number.isFinite(s.last)) continue;
       const cost = typeof s.cost === "number" ? s.cost : null;
       top.push({
-        p: project(machine, s.project ?? ""), agent: s.agent === "codex" ? "codex" : "claude",
+        p: project(machine, s.project ?? ""), agent: agentOf(s.agent),
         title: typeof s.title === "string" && s.title.trim() ? s.title.trim() : null, last: s.last,
         tok: typeof s.tok === "number" ? s.tok : 0, cost, est: s.est === true && cost !== null ? cost : 0, sub: typeof s.sub === "number" ? s.sub : 0,
       });
@@ -260,7 +265,7 @@ export function prepare(docs, now) {
 
 // One entry a project and agent: { p, agent, tok60, cost60, est, n15, n60, last }.
 function addRecent(map, p, x) {
-  const agent = x.agent === "codex" ? "codex" : "claude";
+  const agent = agentOf(x.agent);
   const k = `${agent}\n${p}`;
   const o = map.get(k) ?? { p, agent, tok60: 0, cost60: 0, est: false, n15: 0, n60: 0, last: 0 };
   const cost = x.cost60 ?? 0;
@@ -274,7 +279,7 @@ function addRecent(map, p, x) {
 // left as a count and tokens. → { claude: { rows, more, moreTok }, codex: { ... } }
 export function burning(recent, most) {
   const out = {};
-  for (const agent of ["claude", "codex"]) {
+  for (const agent of AGENT_ORDER) {
     const mine = recent.filter((x) => x.agent === agent);
     const rest = mine.slice(most);
     out[agent] = { rows: mine.slice(0, most), more: rest.length, moreTok: rest.reduce((a, x) => a + x.tok60, 0) };
@@ -578,12 +583,12 @@ export function rangeView(data, id, filter, now, claims) {
     for (const b of boxes) machines.push(mrow(b));
   }
 
-  // Models, one unit: each model's share is of every token of the range, both agents; each
+  // Models, one unit: each model's share is of every token of the range, every agent; each
   // agent's group keeps its own totals. A model with no price says so (`priced`).
-  const groups = { claude: { T: 0, cost: 0, est: 0, models: new Map() }, codex: { T: 0, cost: 0, est: 0, models: new Map() } };
+  const groups = Object.fromEntries(AGENT_ORDER.map((a) => [a, { T: 0, cost: 0, est: 0, models: new Map() }]));
   let subT = 0;
   for (const r of mine) {
-    const g = groups[r.a === "codex" ? "codex" : "claude"];
+    const g = groups[agentOf(r.a)];
     g.T += r.T; g.cost += r.cost; g.est += r.est;
     if (r.sub) subT += r.T;
     const m = g.models.get(r.model) ?? { T: 0, cost: 0, est: 0, priced: false };
@@ -593,6 +598,8 @@ export function rangeView(data, id, filter, now, claims) {
   const list = (g) => [...g.models].filter(([, m]) => m.T > 0).sort((a, b) => b[1].T - a[1].T)
     .map(([mid, m]) => ({ id: mid, name: modelName(mid), T: m.T, cost: round2(m.cost), est: round2(m.est), priced: m.priced, share: T > 0 ? m.T / T : 0 }));
   const total = (g) => ({ T: g.T, cost: round2(g.cost), est: round2(g.est) });
+  // Every agent in the order, with its models: what the Models section draws.
+  const mgroups = AGENT_ORDER.map((agent) => ({ agent, models: list(groups[agent]), ...total(groups[agent]) }));
 
   // Before the first transcript: only Claude Code's own daily counts.
   let older = null;
@@ -607,7 +614,7 @@ export function rangeView(data, id, filter, now, claims) {
 
   return {
     id, filter, segKeys, T, cost: round2(cost), est: round2(est), n, tokens, sessions: sess, unit, bars, most, prev, projects, sparks, biggest,
-    machines, claude: list(groups.claude), codex: list(groups.codex), cgroup: total(groups.claude), xgroup: total(groups.codex),
+    machines, claude: list(groups.claude), codex: list(groups.codex), cgroup: total(groups.claude), xgroup: total(groups.codex), mgroups,
     sub: T > 0 ? subT / T : null, older, empty: mine.length === 0,
   };
 }

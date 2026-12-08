@@ -140,7 +140,7 @@ function share(f) {
 }
 const PLANS = { prolite: "Pro Lite", pro: "Pro", plus: "Plus", team: "Team", business: "Business", enterprise: "Enterprise", edu: "Edu", free: "Free" };
 const plan = (p) => (p ? PLANS[p] ?? p[0].toUpperCase() + p.slice(1) : null);
-const AGENTS = { claude: "Claude", codex: "Codex" };
+const AGENTS = { claude: "Claude", codex: "Codex", opencode: "OpenCode", antigravity: "Antigravity" };
 // About how wide a text is, px, in the UI font at `size`.
 const textW = (s, size) => s.length * size * 0.56;
 // A color with its alpha multiplied: "#rrggbb" or "#rrggbbaa".
@@ -1426,7 +1426,7 @@ export default class Usage extends View {
         const day = d === today ? "today" : d === yesterday ? "yesterday" : now - s.last < 6 * 86_400_000 ? short(s.last) : date(s.last);
         const bits = [this.name(s.p), day];
         if (s.sub > 0.5) bits.push("mostly subagents");
-        const title = s.title ? (this.hidden() ? alias.title(s.title) : s.title) : s.agent === "codex" ? "Codex session" : "Untitled session";
+        const title = s.title ? (this.hidden() ? alias.title(s.title) : s.title) : AGENTS[s.agent] ? `${AGENTS[s.agent]} session` : "Untitled session";
         el.child(v_flex().flex_none().h(SESSION_H).when(i > 0, (d) => d.mt(SESSION_GAP))
           .child(h_flex().gap(8).items_center().text_size(BODY).line_height(1.3)
             .child(div().flex_1().min_w(0).truncate().child(title))
@@ -1538,7 +1538,7 @@ export default class Usage extends View {
     if (!rv) return el;
     // The models scroll inside what is left (three columns); every share is of all the range's tokens.
     const list = three ? v_flex().id("usage-models").flex_1().min_h(0).overflow_y_scroll().track_scroll(this.modelsScroll).pb(6) : v_flex().flex_none();
-    const top = Math.max(rv.claude[0]?.share ?? 0, rv.codex[0]?.share ?? 0) || 1;
+    const top = Math.max(...(rv.mgroups ?? []).map((g) => g.models[0]?.share ?? 0)) || 1;
     const group = (agent, g, ms) => {
       if (!ms.length) return;
       list.child(this.groupHead(t, agent, AGENTS[agent], agent, [
@@ -1563,9 +1563,13 @@ export default class Usage extends View {
           .child(`${small.length} more, ${sum < 0.01 ? "<1%" : share(sum)}`));
       }
     };
-    group("claude", rv.cgroup, rv.claude);
-    if (rv.claude.length && rv.codex.length) list.child(div().h(4).flex_none());
-    group("codex", rv.xgroup, rv.codex);
+    let first = true;
+    for (const g of rv.mgroups ?? []) {
+      if (!g.models.length) continue;
+      if (!first) list.child(div().h(4).flex_none());
+      first = false;
+      group(g.agent, g, g.models);
+    }
     el.child(three ? this.contain("usage-models-wheel", list, this.modelsScroll) : list);
     if (three) el.child(this.machines(t, rv, true));
     return el;
