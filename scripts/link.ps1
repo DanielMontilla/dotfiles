@@ -34,6 +34,49 @@ function Invoke-Native {
     }
 }
 
+# Herdr's mod loader resolves each module's real path and refuses files outside
+# the mod folder. A directory symlink (what dotbot's `link` creates) therefore
+# makes the mod fail to load on Windows, and its command-palette entry never
+# appears. Mirror the shared mods as real copies instead.
+function Sync-HerdrMods {
+    param([string]$RepoRoot, [string]$ProfileName)
+
+    $isWindowsProfile = Test-Path (Join-Path $RepoRoot "profiles\$ProfileName\.windows")
+    if (-not $isWindowsProfile) { return }
+
+    $source = Join-Path $RepoRoot "profiles\shared\herdr-app\mods"
+    if (-not (Test-Path $source)) { return }
+
+    $destRoot = Join-Path $HOME ".config\herdr-app\mods"
+    New-Item -ItemType Directory -Path $destRoot -Force | Out-Null
+
+    foreach ($mod in Get-ChildItem $source -Directory) {
+        $dest = Join-Path $destRoot $mod.Name
+
+        # Drop a leftover symlink/junction from an earlier `link` run. Never
+        # touch a real directory: robocopy mirrors that in place.
+        $existing = Get-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue
+        if ($existing -and ($existing.LinkType -or ($existing.Attributes -band [System.IO.FileAttributes]::ReparsePoint))) {
+            if ($existing.PSIsContainer) {
+                cmd /c rmdir "$dest"
+            } else {
+                Remove-Item -LiteralPath $dest -Force
+            }
+        }
+
+        New-Item -ItemType Directory -Path $dest -Force | Out-Null
+
+        # robocopy exits 0-7 on success (1 means files were copied) and >=8 on
+        # failure, so check the code instead of trusting stderr.
+        $out = Invoke-Native "robocopy" @($mod.FullName, $dest, "/MIR", "/NFL", "/NDL", "/NJH", "/NJS", "/NP")
+        if ($LASTEXITCODE -ge 8) {
+            Write-Error "Copying Herdr mod '$($mod.Name)' failed:`n$($out -join "`n")"
+            exit 1
+        }
+        Write-Host "Copied Herdr mod: $($mod.Name)"
+    }
+}
+
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $Config = Join-Path $RepoRoot "profiles\$Profile\dotbot.yaml"
 
@@ -49,7 +92,9 @@ Write-Host "Using config: $Config"
 $dotbot = Get-Command dotbot -ErrorAction SilentlyContinue
 if ($dotbot) {
     Invoke-Native $dotbot.Source @(@("-d", $RepoRoot, "-c", $Config) + $args) | Out-Host
-    exit $LASTEXITCODE
+    $dotbotExit = $LASTEXITCODE
+    if ($dotbotExit -eq 0) { Sync-HerdrMods -RepoRoot $RepoRoot -ProfileName $Profile }
+    exit $dotbotExit
 }
 
 # Find a working Python (same logic as install.ps1: 'py -3' first, because
@@ -86,7 +131,9 @@ except ImportError:
 sys.exit(main())
 '@
         Invoke-Native $cmd.Source @($candArgs + @("-c", $dotbotCode, "-d", $RepoRoot, "-c", $Config) + $args) | Out-Host
-        exit $LASTEXITCODE
+        $dotbotExit = $LASTEXITCODE
+        if ($dotbotExit -eq 0) { Sync-HerdrMods -RepoRoot $RepoRoot -ProfileName $Profile }
+        exit $dotbotExit
     }
 }
 

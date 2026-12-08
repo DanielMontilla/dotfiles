@@ -56,13 +56,16 @@ Open **Herdr** from the Start menu. Run the installer again to update it.
 |---|---|
 | `profiles/shared/zed/*` | `~/AppData/Roaming/Zed/` (i.e. `%APPDATA%\Zed`) |
 | `profiles/shared/herdr-app/keys.json` | `~/.config/herdr-app/keys.json` |
-| `profiles/shared/herdr-app/mods/tui-prefix/` | `~/.config/herdr-app/mods/tui-prefix/` |
-| `profiles/shared/herdr-app/mods/agent-usage/` | `~/.config/herdr-app/mods/agent-usage/` |
+| `profiles/shared/herdr-app/mods/tui-prefix/` | `~/.config/herdr-app/mods/tui-prefix/` (copied) |
+| `profiles/shared/herdr-app/mods/agent-usage/` | `~/.config/herdr-app/mods/agent-usage/` (copied) |
 | `profiles/koppai/ssh/config` | `~/.ssh/config` |
 
-Because it's a symlink, edits you make in Zed write straight back into the
-repo (commit them like any other change). The same is true for the Herdr app
-files below.
+The Zed config, keymap and SSH config are symlinks, so edits you make there
+write straight back into the repo. The Herdr mods are **copied**, not linked:
+Herdr's mod loader resolves each module's real path and refuses files outside
+the mod folder, so a symlinked mod silently fails to load (its command-palette
+entry never appears). `scripts/link.ps1` mirrors the shared mods after dotbot
+runs; re-run it after pulling changes to the mods.
 
 ## Herdr app keys
 
@@ -86,9 +89,9 @@ prefix action.
 | `Shift+t` / `Shift+x` / `Shift+p` | Rename tab / close tab / rename pane |
 | `?` / `s` / `q` | All shortcuts / settings / minimize |
 
-`Esc` or `Ctrl+Space` again cancels. Only `keys.json` and the mod are linked;
-the app generates the rest of that folder (`AGENTS.md`, `frame/`, `view.json`,
-...) and rewrites it on start.
+`Esc` or `Ctrl+Space` again cancels. Only `keys.json` is linked; the mods are
+copied (see above), and the app generates the rest of that folder (`AGENTS.md`,
+`frame/`, `view.json`, ...) and rewrites it on start.
 
 **Windows caveat:** `Ctrl+Space` is also the default input-language/IME
 switch. If the popup does not appear, turn that hotkey off (Settings → Time &
@@ -178,7 +181,12 @@ passwords. The shared `zed/settings.json` already declares the connection
   relative symlinks (`relative: true`, repo default); relative links can't
   cross drives. If the repo lives on `D:\`, set `relative: false` in
   `dotbot.yaml` to get absolute links.
-- **Re-running** `\scripts\link.ps1 koppai` re-syncs (relinks) everything.
+- **Re-running** `\scripts\link.ps1 koppai` re-syncs (relinks) everything and
+  re-copies the Herdr mods.
+- **Herdr mods must be real files, not symlinks.** A symlinked mod folder
+  passes `herdr-app check` but the app never loads it, so it is missing from
+  the command palette. `scripts/link.ps1` copies them; if you edit a mod in the
+  repo, re-run the link script to push the copy.
 
 ## Adding more apps
 

@@ -18,12 +18,11 @@
       path: profiles/shared/herdr-app/keys.json
       force: true
 
-    "~/.config/herdr-app/mods/tui-prefix":
-      path: profiles/shared/herdr-app/mods/tui-prefix
-      force: true
-
-    "~/.config/herdr-app/mods/agent-usage":
-      path: profiles/shared/herdr-app/mods/agent-usage
+    # The mods are NOT linked. Herdr's Windows mod loader resolves each
+    # module's real path and rejects files outside the mod folder, so a
+    # symlinked mod silently fails to load (its palette entry never appears).
+    # scripts/link.ps1 copies profiles/shared/herdr-app/mods/* into place
+    # after dotbot runs. See profiles/koppai/README.md.
 
     # OpenSSH on Windows reads ~/.ssh/config from the user profile dir
     "~/.ssh/config":
