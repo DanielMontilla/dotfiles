@@ -63,14 +63,17 @@ function snapshotCodex(s) {
   };
 }
 
+// The week's tokens and cost per agent: the widget's rows for agents without a limit reading.
+function snapshotUsage(s) {
+  return ((s?.ranges?.week?.mgroups) ?? []).filter((g) => g.T > 0 && g.agent)
+    .map((g) => ({ agent: g.agent, tok: g.T, cost: g.cost, est: g.est }));
+}
+
 export function publishLimits(s) {
   if ((shared(DASHBOARD_LIMITS)?.at ?? 0) >= s.at) return;
   const w = s.weeks.claude;
   const claude = w?.at != null ? { at: w.at, pct: w.pct ?? null, resets: w.end ?? null, samples: w.samples ?? [], fiveHour: w.fiveHour ?? null } : null;
-  // The week's tokens and cost per agent: the widget's rows for agents without a limit reading.
-  const usage = ((s.ranges?.week?.mgroups) ?? []).filter((g) => g.T > 0 && g.agent)
-    .map((g) => ({ agent: g.agent, tok: g.T, cost: g.cost, est: g.est }));
-  setShared(DASHBOARD_LIMITS, { at: s.at, claude, codex: snapshotCodex(s), usage });
+  setShared(DASHBOARD_LIMITS, { at: s.at, claude, codex: snapshotCodex(s), usage: snapshotUsage(s) });
 }
 
 export default class Glance {
@@ -88,7 +91,7 @@ export default class Glance {
     this.hoverAgent = null;
     this.shown = null;     // what render() draws: one forecast per agent with a reading
     if (checking()) return;
-    cx.spawn(async (cx) => { await this.look(cx, true); });
+    cx.spawn(async (cx) => { await this.seedUsage(); await this.look(cx, true); });
     cx.timer.every(TICK, (cx) => {
       if (app()?.active === false) return;
       cx.spawn(async (cx) => this.look(cx, false));
@@ -101,9 +104,24 @@ export default class Glance {
     this.dashboardAt = update.at;
     this.reading = update.claude;
     this.codex = update.codex;
-    this.usage = update.usage ?? null;
     this.codexAt = update.at;
+    // An update published before this fork added usage rows has none: keep the seeded rows.
+    this.usage = update.usage ?? this.usage ?? null;
     return this.updateShown(now);
+  }
+
+  // The usage rows come from the last dashboard collection. A fresh start, or an upgrade from a
+  // version that published only limits, reads them from the collector's snapshot so the widget
+  // shows every agent before the dialog is opened once.
+  async seedUsage() {
+    if (this.usage) return;
+    let snap;
+    try { snap = JSON.parse(await readTextFile(SNAPSHOT()) ?? "null"); } catch { return; }
+    const at = snap?.at ?? 0;
+    // The snapshot's week is only the last seven days as of that collection.
+    if (!at || at < (shared(DASHBOARD_LIMITS)?.at ?? 0) || Date.now() - at > WEEK_MS) return;
+    const usage = snapshotUsage(snap);
+    if (usage.length) this.usage = usage;
   }
 
   async look(cx, forceCodex, manual = false) {
