@@ -64,8 +64,13 @@ Put it after the `sidebar-top` child in the clone's `sidebar` column:
 The widget shows one row per agent: a limit gauge and its even pace when a
 quota reading exists, otherwise the last 7 days' tokens and cost from the
 dashboard (so OpenCode and Antigravity, which record no quota, still show
-up). Hover a row for its forecast; click the block to open the full dialog.
-Leave it taller than the old 62px when more than two agents have data.
+up). The token and cost rows come from the last dashboard collection; at
+start the widget seeds them from the collector's snapshot
+(`~/.local/state/herdr-usage/view.json`), so a fresh install or an upgrade
+from a build without usage rows still lists every agent. Open the dialog to
+refresh the numbers. Hover a row for its forecast; click the block to open
+the full dialog. Leave it taller than the old 62px when more than two agents
+have data.
 
 The Windows sidebar widget uses `sh.exe` from Git for Windows to read Codex
 limits. See the [upstream usage guide](https://github.com/stefanoginella/herdr-powertools/blob/5c4ca4aebff7ef007c71aecf755876189eeec397/docs/usage.md)
@@ -107,3 +112,82 @@ install or upgrade, copy any new keys into `profiles/shared/herdr-app/keys.json`
 delete `~/.config/herdr-app/keys.json`, and re-run `.\scripts\link.ps1 koppai`
 to restore the link. `Sync-HerdrMods` mirrors only the shared mods, so it
 leaves `herdr-nvim` and `herdr-nvim-header` in place.
+
+### Remote spaces and Files
+
+herdr-nvim's native tree and its nvim are **local-only** by upstream design
+(`herdr-app/RECIPE.md`: "Remote spaces have no tree"), so on a space on
+another machine (pikpik, olimar) the panel shows a notice:
+
+> This space is on pikpik; herdr-nvim runs nvim on this computer.
+
+That is not a broken daemon. To browse a remote space's files anyway, the
+`koppai` layout keeps the app's own shipped `files` mod beside herdr-nvim's
+block in the panel's stack, and our `mods/remote-files/` mod flips the stack
+by the space's machine: local spaces get herdr-nvim's tree, other machines
+get the app's `files` panel. The tab bar's Files button keeps its id, so it
+opens the right one on either kind of space. The `files` mod runs `sh` on
+that machine through the core, so it lists (and previews, read-only) remote
+folders.
+
+The layout additions live in `~/.config/herdr-app/layouts/koppai.json`
+(not tracked here). Re-running the herdr-nvim installer or `layout.clone`
+can rewrite the layout, so after an upgrade check that both are still there:
+
+```json
+{
+  "id": "files-remote",
+  "type": "block",
+  "content": { "mod": "files", "props": { "bare": true } }
+}
+```
+
+inside the `panel-body` stack (next to `files` and `changes`), and:
+
+```json
+{
+  "id": "remote-files-switch",
+  "content": { "mod": "remote-files" },
+  "edge": "bottom",
+  "align": "start"
+}
+```
+
+in the layout's `floating` list. `mods/remote-files/main.js` uses the ids
+`panel-body`, `files` and `files-remote`; elsewhere it does nothing. On a
+remote space the tab bar's Files button does not light up (it highlights only
+when the `files` child shows), but it opens the remote browser and a second
+press closes the panel as usual. On Windows, re-run `.\scripts\link.ps1 koppai`
+after editing it. Remote editing
+still means nvim on that machine (run it in the space's terminal; comments
+work there through `hc`).
+
+### A stale daemon on Windows
+
+A Herdr core restart (or a reboot) can kill a tab's nvim daemon while its
+marker stays in `%TEMP%\herdr-nvim\app\<space>_<tab>.pipe`. The recorded pid
+is later reused by another process, often a protected one such as `svchost`.
+Every herdr-nvim action then fails with:
+
+```
+cannot ask the nvim daemon of tab <space>_<tab> (pid <pid>): Access is denied. (os error 5)
+```
+
+`herdr-nvim daemons` lists the tab as `error` and the Files panel stays empty.
+The daemon is already gone, so stop the live ones (save unsaved nvim work
+first), clear the markers, and reopen the panel to start a fresh daemon:
+
+```powershell
+& "$env:USERPROFILE\.config\herdr-app\mods\herdr-nvim\bin\herdr-nvim.exe" daemons stop --all --force
+Remove-Item "$env:TEMP\herdr-nvim\app\*" -Force
+```
+
+The stop can fail with the same error when the marker is the stale one; the
+`Remove-Item` is what recovers. Upstream treats an unopenable pid as an error
+rather than a dead marker (`registered` in its daemon registry), so the same
+state can come back after a reboot whose pid reuse lands on a protected
+process. Check for it with:
+
+```powershell
+& "$env:USERPROFILE\.config\herdr-app\mods\herdr-nvim\bin\herdr-nvim.exe" daemons
+```

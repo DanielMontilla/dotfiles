@@ -58,6 +58,7 @@ Open **Herdr** from the Start menu. Run the installer again to update it.
 | `profiles/shared/herdr-app/keys.json` | `~/.config/herdr-app/keys.json` |
 | `profiles/shared/herdr-app/mods/tui-prefix/` | `~/.config/herdr-app/mods/tui-prefix/` (copied) |
 | `profiles/shared/herdr-app/mods/agent-usage/` | `~/.config/herdr-app/mods/agent-usage/` (copied) |
+| `profiles/shared/herdr-app/mods/remote-files/` | `~/.config/herdr-app/mods/remote-files/` (copied) |
 | `profiles/koppai/ssh/config` | `~/.ssh/config` |
 
 The Zed config, keymap and SSH config are symlinks, so edits you make there
@@ -197,6 +198,16 @@ passwords. The shared `zed/settings.json` already declares the connection
   passes `herdr-app check` but the app never loads it, so it is missing from
   the command palette. `scripts/link.ps1` copies them; if you edit a mod in the
   repo, re-run the link script to push the copy.
+- **herdr-nvim stops working after a Herdr restart or reboot.** A dead daemon
+  marker in `%TEMP%\herdr-nvim\app` (its pid reused by another process) makes
+  the Files panel empty and reports `Access is denied`. Clear the markers as
+  described in [the shared README](../shared/herdr-app/README.md#a-stale-daemon-on-windows).
+- **Files on a space on pikpik/olimar shows a notice, not a tree.** That is
+  herdr-nvim's upstream rule (its tree and nvim are local-only). The koppai
+  layout pairs it with the app's own `files` mod for remote spaces, flipped
+  by `mods/remote-files`; a herdr-nvim upgrade can rewrite the layout, so
+  check the `files-remote` stack child and `remote-files-switch` float
+  survive ([details](../shared/herdr-app/README.md#remote-spaces-and-files)).
 
 ## Adding more apps
 
