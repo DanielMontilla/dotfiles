@@ -49,5 +49,12 @@
 				./hosts/hocotate/configuration.nix
 			];
 		};
+		nixosConfigurations.onion = nixpkgs.lib.nixosSystem {
+			system = "x86_64-linux";
+			specialArgs = { inherit inputs; };
+			modules = [
+				./hosts/onion/configuration.nix
+			];
+		};
 	};
 }

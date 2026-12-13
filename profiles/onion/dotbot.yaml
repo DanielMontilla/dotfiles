@@ -1,0 +1,37 @@
+- defaults:
+    link:
+      relink: true
+      create: true
+      glob: true
+      relative: true
+
+- clean:
+    "~/.config/fish/":
+      force: true
+    "~/.config/nvim/":
+      force: true
+
+- link:
+    ~/.gitconfig: profiles/shared/git/gitconfig
+
+    ~/.ssh/config: profiles/onion/ssh/config
+
+    ~/.config/fish/config.fish: profiles/onion/fish/config.fish
+
+    ~/.config/fish/conf.d/:
+      path: profiles/onion/fish/conf.d/*
+
+    ~/.config/opencode/opencode.jsonc:
+      path: profiles/shared/opencode/opencode.jsonc
+      force: true
+
+    ~/.config/nvim/:
+      path: profiles/shared/neovim/*
+
+    ~/.config/starship.toml: profiles/shared/starship/starship.toml
+
+# Antigravity rewrites settings.json with per-machine state (model,
+# trustedWorkspaces), so merge shared keys instead of symlinking.
+- shell:
+    - command: python3 scripts/merge-json.py profiles/shared/antigravity/settings.json ~/.gemini/antigravity-cli/settings.json
+      description: Merge Antigravity CLI settings
