@@ -8,7 +8,7 @@
   users.users.daniel = {
     isNormalUser = true;
     description = "Daniel Montilla";
-    shell = pkgs.fish;
+    shell = pkgs.bashInteractive;
     extraGroups = [ "networkmanager" "wheel" ];
     packages = with pkgs; [];
   };

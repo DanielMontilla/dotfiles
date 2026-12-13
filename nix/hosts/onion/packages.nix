@@ -30,7 +30,6 @@
     neovim
     dotbot
     python3
-    fish
     starship
     eza
     fastfetch
@@ -42,5 +41,4 @@
   ];
 
   programs.direnv.enable = true;
-  programs.fish.enable = true;
 }
