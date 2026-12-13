@@ -10,6 +10,12 @@
     ../../apps/antigravity.nix
     ../../apps/opencode.nix
     ./ssh.nix
+    ./power.nix
+    ./storage.nix
+    ./vpn.nix
+    ./media.nix
+    ./caddy.nix
+    ./provision.nix
   ];
 
   nix.settings = {
