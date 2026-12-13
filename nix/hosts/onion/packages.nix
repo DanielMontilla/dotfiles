@@ -26,6 +26,7 @@
   environment.systemPackages = with pkgs; [
     git
     gh
+    (import ../olimar/herdr-core.nix { inherit pkgs; })
     neovim
     dotbot
     python3
