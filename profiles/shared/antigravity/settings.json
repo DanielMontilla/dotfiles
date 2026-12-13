@@ -1,0 +1,5 @@
+{
+  "agentMode": "accept-edits",
+  "enableTerminalSandbox": false,
+  "toolPermission": "always-proceed"
+}
