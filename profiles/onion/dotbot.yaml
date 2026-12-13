@@ -1,6 +1,7 @@
 - defaults:
     link:
       relink: true
+      force: true
       create: true
       glob: true
       relative: true
@@ -21,9 +22,7 @@
     ~/.config/fish/conf.d/:
       path: profiles/onion/fish/conf.d/*
 
-    ~/.config/opencode/opencode.jsonc:
-      path: profiles/shared/opencode/opencode.jsonc
-      force: true
+    ~/.config/opencode/opencode.jsonc: profiles/shared/opencode/opencode.jsonc
 
     ~/.config/nvim/:
       path: profiles/shared/neovim/*
