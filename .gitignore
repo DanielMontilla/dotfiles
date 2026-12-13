@@ -586,6 +586,7 @@ FodyWeavers.xsd
 
 # Nix build artifacts
 result
+.direnv/
 
 # Generated fish universal variables (per-machine state; fish rewrites it)
 fish_variables
