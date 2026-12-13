@@ -61,9 +61,3 @@
       path: profiles/shared/zed/*
     ~/.var/app/dev.zed.Zed/config/zed/:
       path: profiles/shared/zed/*
-
-# Antigravity rewrites settings.json with per-machine state (model,
-# trustedWorkspaces), so merge shared keys instead of symlinking.
-- shell:
-    - command: python3 scripts/merge-json.py profiles/shared/antigravity/settings.json ~/.gemini/antigravity-cli/settings.json
-      description: Merge Antigravity CLI settings

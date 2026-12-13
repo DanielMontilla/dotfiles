@@ -29,9 +29,3 @@
       path: profiles/shared/neovim/*
 
     ~/.config/starship.toml: profiles/shared/starship/starship.toml
-
-# Antigravity rewrites settings.json with per-machine state (model,
-# trustedWorkspaces), so merge shared keys instead of symlinking.
-- shell:
-    - command: python3 scripts/merge-json.py profiles/shared/antigravity/settings.json ~/.gemini/antigravity-cli/settings.json
-      description: Merge Antigravity CLI settings
