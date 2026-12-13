@@ -6,6 +6,8 @@
       relative: true
 
 - clean:
+    "~/.config/fish/":
+      force: true
     "~/.config/nvim/":
       force: true
 
@@ -14,13 +16,10 @@
 
     ~/.ssh/config: profiles/onion/ssh/config
 
-    ~/.bashrc:
-      path: profiles/onion/bash/bashrc
-      force: true
+    ~/.config/fish/config.fish: profiles/onion/fish/config.fish
 
-    ~/.bash_profile:
-      path: profiles/onion/bash/bash_profile
-      force: true
+    ~/.config/fish/conf.d/:
+      path: profiles/onion/fish/conf.d/*
 
     ~/.config/opencode/opencode.jsonc:
       path: profiles/shared/opencode/opencode.jsonc

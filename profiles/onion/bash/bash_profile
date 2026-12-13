@@ -1,5 +1,0 @@
-# Source ~/.bashrc for login shells (e.g. SSH sessions)
-if [ -f "$HOME/.bashrc" ]; then
-  # shellcheck source=/dev/null
-  . "$HOME/.bashrc"
-fi
