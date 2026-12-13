@@ -16,3 +16,11 @@ Host pikpik
   Port 22
   IdentityFile ~/.ssh/id_ed25519
   StrictHostKeyChecking accept-new
+
+# onion: NixOS media server, dedicated SSH port 2222. `ssh onion`.
+Host onion
+  HostName onion.tail5c357b.ts.net
+  User daniel
+  Port 2222
+  IdentityFile ~/.ssh/id_ed25519
+  StrictHostKeyChecking accept-new
