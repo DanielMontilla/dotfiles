@@ -8,12 +8,15 @@
     ./user.nix
     ./packages.nix
     ../../apps/antigravity.nix
+    ../../apps/browse.nix
     ../../apps/opencode.nix
     ./ssh.nix
     ./power.nix
     ./storage.nix
     ./vpn.nix
     ./media.nix
+    ./onion-media.nix
+    ./stremio.nix
     ./caddy.nix
     ./provision.nix
   ];

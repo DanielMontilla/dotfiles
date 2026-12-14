@@ -27,10 +27,15 @@ let
   vethNs = "vpn-ns";
   hostIp = "10.200.10.1";
   nsIp = "10.200.10.2";
+  # Loopback alias inside vpn netns so stremio-server's internal ffprobe/ffmpeg
+  # calls to http://192.168.0.187:11470/... (and :12470) reach itself locally
+  # instead of blackholing out wg-us-mia.
+  lanLoopbackIp = "192.168.0.187";
 
   ip = "${pkgs.iproute2}/bin/ip";
   wg = "${pkgs.wireguard-tools}/bin/wg";
   sysctl = "${pkgs.procps}/bin/sysctl";
+  iptables = "${pkgs.iptables}/bin/iptables";
 
   vpnUp = pkgs.writeShellScript "vpn-us-mia-up" ''
     set -euo pipefail
@@ -86,17 +91,24 @@ let
 
     # Bring up loopback and WireGuard as the ONLY default route in the namespace.
     ${ip} -n "${netns}" link set lo up
+    ${ip} -n "${netns}" addr add "${lanLoopbackIp}/32" dev lo
     ${ip} -n "${netns}" addr add "${wgAddress}" dev "${wgIface}"
     ${ip} -n "${netns}" link set "${wgIface}" up
     ${ip} -n "${netns}" route add default dev "${wgIface}"
 
-    # Local-only veth pair for host services (Caddy, Sonarr, Radarr) to reach qBittorrent WebUI.
+    # Local-only veth pair for host services (Caddy, Sonarr, Radarr) to reach VPN-confined apps.
     ${ip} link add "${vethHost}" type veth peer name "${vethNs}"
     ${ip} link set "${vethNs}" netns "${netns}"
     ${ip} addr add "${hostIp}/30" dev "${vethHost}"
     ${ip} link set "${vethHost}" up
     ${ip} -n "${netns}" addr add "${nsIp}/30" dev "${vethNs}"
     ${ip} -n "${netns}" link set "${vethNs}" up
+
+    # Defense-in-depth inside VPN netns: block inbound access from the WireGuard tunnel
+    # to local WebUI/streaming control ports (only host <-> veth is permitted).
+    ${ip} netns exec "${netns}" ${iptables} -A INPUT -i "${wgIface}" -p tcp --dport 8080 -j DROP
+    ${ip} netns exec "${netns}" ${iptables} -A INPUT -i "${wgIface}" -p tcp --dport 11470 -j DROP
+    ${ip} netns exec "${netns}" ${iptables} -A INPUT -i "${wgIface}" -p tcp --dport 12470 -j DROP
   '';
 
   vpnDown = pkgs.writeShellScript "vpn-us-mia-down" ''

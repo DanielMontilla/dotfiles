@@ -38,6 +38,8 @@
     curl
     ripgrep
     nodejs_22
+    bun
+    jellyfin-ffmpeg
     inputs.wlctl.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 

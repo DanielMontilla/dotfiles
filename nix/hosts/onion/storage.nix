@@ -41,6 +41,7 @@ in
 
   # Non-destructive media folder structure under /mnt/media:
   #   downloads/{incomplete,complete/{movies,tv}}  -> qBittorrent staging & category targets
+  #   cache/stremio/{,tmp}                         -> Stremio streaming server rolling cache & HLS scratch
   #   staging/{subtitles,dubs}                     -> workspace for manual sub packs / external audio tracks
   #   library/{movies,tv}                          -> Jellyfin libraries (subtitles & dubs live next to media)
   # ConditionPathIsMountPoint prevents writing to the root SSD if the USB drive is disconnected.
@@ -60,6 +61,7 @@ in
           "${mediaRoot}/downloads/incomplete" \
           "${mediaRoot}/downloads/complete/movies" \
           "${mediaRoot}/downloads/complete/tv" \
+          "${mediaRoot}/cache/stremio/tmp" \
           "${mediaRoot}/staging/subtitles" \
           "${mediaRoot}/staging/dubs" \
           "${mediaRoot}/library/movies" \
