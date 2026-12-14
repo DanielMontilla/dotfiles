@@ -24,6 +24,8 @@
 
     ~/.config/opencode/opencode.jsonc: profiles/shared/opencode/opencode.jsonc
 
+    ~/.gemini/config/mcp_config.json: profiles/shared/gemini/mcp_config.json
+
     ~/.config/nvim/:
       path: profiles/shared/neovim/*
 

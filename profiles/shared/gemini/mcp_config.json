@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "browse": {
+      "command": "/home/daniel/.local/bin/browse",
+      "args": ["mcp"]
+    }
+  }
+}

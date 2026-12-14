@@ -37,6 +37,10 @@
       path: profiles/shared/opencode/opencode.jsonc
       force: true
 
+    ~/.gemini/config/mcp_config.json:
+      path: profiles/shared/gemini/mcp_config.json
+      force: true
+
     ~/.config/niri/:
       path: profiles/louie/niri/*
 

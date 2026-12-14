@@ -19,6 +19,7 @@
     ./user.nix
     ./packages.nix
     ../../apps/antigravity.nix
+    ../../apps/browse.nix
     ../../apps/claude.nix
     ../../apps/codex.nix
     ../../apps/herdr.nix
