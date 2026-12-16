@@ -14,7 +14,8 @@ This folder bridges that gap:
   commands: `c` new tab, `v`/`-` split, `h/j/k/l` focus, `Shift+h/j/k/l` swap,
   `x` close pane, `z` zoom, `1..9` tabs, `w`/`g` picker, and so on.
 
-`koppai` (Windows) and `oatchi` (WSL) link the keymap and `tui-prefix` mod.
+`koppai` (Windows), `oatchi` (WSL), `olimar`, and `louie` all install the
+shared `keys.json` and mods (`tui-prefix`, `agent-usage`, `remote-files`).
 On Windows the mods are copied rather than symlinked: Herdr's mod loader
 rejects modules whose real path is outside the mod folder, so a symlinked mod
 fails to load (see `profiles/koppai/README.md`).
@@ -26,8 +27,7 @@ hotkey if the prefix does not open, or use another key in `keys.json`.
 
 `koppai`, `oatchi`, `olimar`, and `louie` install `mods/agent-usage/`
 (`koppai` copies it; the Linux profiles link it). Open **Agent Usage** from
-Herdr's command palette. The shared keymap on `koppai` and `oatchi` also binds
-`Alt+Shift+U`.
+Herdr's command palette or press `Alt+Shift+U` (bound in the shared keymap).
 
 The collector needs Node.js 18+ on the host and on each connected machine
 it reads. The Linux profiles include Node.js. On `koppai`, install Node.js
@@ -77,6 +77,14 @@ limits. See the [upstream usage guide](https://github.com/stefanoginella/herdr-p
 for the Claude statusline format and Docker collection details.
 
 The mod files are vendored from [Herdr Power Tools at `5c4ca4a`](https://github.com/stefanoginella/herdr-powertools/tree/5c4ca4aebff7ef007c71aecf755876189eeec397/packages/agent-usage), then patched here: upstream supports Claude Code and Codex only, and this fork adds the OpenCode and Antigravity collectors (in `collect.mjs`, `reduce.js`, `main.js`, `glance.js`). Keep those changes when re-vendoring.
+
+## Image Viewer & Files Preview
+
+- `mods/image-viewer/` is vendored from [`dougcunha/herdr-mods` (`image-viewer-app`)](https://github.com/dougcunha/herdr-mods/tree/main/image-viewer-app) and patched here to support:
+  - **Remote machines** (`fileOn`): fetches remote images up to 5 MiB via `base64` over `exec(..., { on })` into `~/.config/herdr-app/data/image-viewer/` and cleans up on close.
+  - **Linux/macOS image dimensions** via Node.js (PNG, JPEG, GIF, WebP, BMP), enabling `100%`, `−`, and `+` zoom controls in addition to `Fit`.
+  - **Ctrl/Cmd-clicking image paths** in both local and remote terminals (`link.js`), plus opening **Image Viewer** from the command palette (`Ctrl+Shift+P`).
+- `mods/files-preview/` wraps the shipped `files` panel so clicking an image file opens it in `image-viewer` (works on both local and remote spaces). On `olimar`, `~/.config/herdr-app/layouts/olimar.json` (cloned from `main`) points the `files` block at `files-preview`.
 
 ## herdr-nvim
 

@@ -1,0 +1,5 @@
+{
+  "app": "image-viewer-app",
+  "description": "Shows image files: fit to pane or zoom from 10% to 800%, open one or multiple images from the native picker, or Ctrl/Cmd-click image links in terminals.",
+  "readme": "https://github.com/dougcunha/herdr-mods/tree/main/image-viewer-app"
+}
