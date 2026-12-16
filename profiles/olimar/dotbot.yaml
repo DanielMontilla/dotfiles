@@ -60,8 +60,30 @@
     ~/.config/herdr/:
       path: profiles/shared/herdr/*
 
+    # The desktop app generates its own AGENTS.md, frame/, and other state.
+    ~/.config/herdr-app/keys.json:
+      path: profiles/shared/herdr-app/keys.json
+      force: true
+
+    ~/.config/herdr-app/mods/tui-prefix:
+      path: profiles/shared/herdr-app/mods/tui-prefix
+      force: true
+
     ~/.config/herdr-app/mods/agent-usage:
       path: profiles/shared/herdr-app/mods/agent-usage
+      force: true
+
+    ~/.config/herdr-app/mods/remote-files:
+      path: profiles/shared/herdr-app/mods/remote-files
+      force: true
+
+    ~/.config/herdr-app/mods/image-viewer:
+      path: profiles/shared/herdr-app/mods/image-viewer
+      force: true
+
+    ~/.config/herdr-app/mods/files-preview:
+      path: profiles/shared/herdr-app/mods/files-preview
+      force: true
 
     ~/.config/zed/:
       path: profiles/shared/zed/*
